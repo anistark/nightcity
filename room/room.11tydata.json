@@ -1,0 +1,30 @@
+{
+  "tags": "scene",
+  "order": 19,
+  "added": "2026-11-29",
+  "author": "anistark",
+  "title": "Room",
+  "description": "A loft high over Night City on a wet night. Rain falls past tall windows with the city lit behind them, yellow tubes glow on the ceiling, small amber lights line the floor, plants hang by the glass and blue light lies across an empty bed. No night is ever the same.",
+  "ogTitle": "Room | Night City",
+  "ogImage": "room/assets/images/og.jpg",
+  "ogPath": "room/",
+  "ogAlt": "Room: a dark loft at night in chunky pixels, rain and a lit city behind tall windows, yellow tubes on the ceiling, amber lights along the floor, plants by the glass and a bed in blue light",
+  "canvasLabel": "Animated scene in chunky pixels: a dark loft at night, high over a city. Rain falls past tall windows with lit towers behind them, two yellow tubes glow on the ceiling, small amber lights line the floor under the windows, plants hang by the glass, and blue light from outside lies across an empty bed",
+  "share": "A loft high over the city on a wet night, and nobody home. No night is ever the same. Mine began at {seed}.",
+  "stats": [
+    [
+      "flashes",
+      "flashes of lightning."
+    ],
+    [
+      "passes",
+      "things flown past."
+    ],
+    [
+      "events",
+      "events."
+    ]
+  ],
+  "footTail": ". Tap the scene to hide this",
+  "card": "A loft high over the city on a wet night. Rain falls past tall windows, yellow tubes glow on the ceiling, amber lights line the floor and blue light lies across an empty bed, while lightning, a passing freighter and a flickering tube each light the room in their own way."
+}
