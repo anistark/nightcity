@@ -1,0 +1,30 @@
+{
+  "tags": "scene",
+  "order": 20,
+  "added": "2026-12-06",
+  "author": "anistark",
+  "title": "Slow Smoke",
+  "description": "A window seat over Night City on a clear night. A cigarette burns in an ashtray just out of sight, and its smoke climbs past the glass in a thin thread that wavers, folds into curls and thins away, under a moon and stars that are different every visit. The smoke never rises the same way twice.",
+  "ogTitle": "Slow Smoke | Night City",
+  "ogImage": "slow-smoke/assets/images/og.jpg",
+  "ogPath": "slow-smoke/",
+  "ogAlt": "Slow Smoke: a thread of pale smoke curling up in front of a wooden window at night, with the towers of a city, the moon and stars beyond the glass",
+  "canvasLabel": "Animated painted scene: the inside of a dark room at a wooden window at night. Beyond the glass are the lit towers and rooftops of a city under a clear sky with a moon and stars. A thin thread of smoke rises from below the view, wavers, folds into curls and fades as it climbs past the window, lit warm by a lamp out of sight",
+  "share": "A window over Night City, and smoke from the ashtray that never rises the same way twice. Mine began at {seed}.",
+  "stats": [
+    [
+      "lit",
+      "lit."
+    ],
+    [
+      "drafts",
+      "drafts."
+    ],
+    [
+      "events",
+      "events."
+    ]
+  ],
+  "footTail": ". Tap the scene to hide this",
+  "card": "A window seat over Night City on a clear night. An ashtray sits just out of sight, and its smoke climbs past the glass in a thin thread that wavers, folds into curls and thins away. The moon, its phase and the stars are different every time, and no curl of smoke ever comes twice."
+}
