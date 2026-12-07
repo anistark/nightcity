@@ -27,6 +27,7 @@ _data/                                site.json (name, URL, share defaults), red
 redirect.njk                          builds a forwarding page for each moved page
 eleventy.config.js                    what gets copied, and the sw.js file list
 scripts/check-links.js                the link check
+scripts/card-previews.js              records each scene's clips for its landing card
 manifest.webmanifest  sw.js           the PWA (the build fills in sw.js's file list)
 embed.js                              the one-line embed installer (its URL is public, so it stays at the root)
 assets/
@@ -41,7 +42,7 @@ pixel-city/                           one scene
   assets/
     css/style.css
     js/main.js
-    images/logo.svg, og.jpg
+    images/logo.svg, og.jpg, card.gif, card-wide.gif, card.webp, card-wide.webp
 basketball-court/                     Half Court, same layout
 rain-window/                          Rain Window, same layout
 shoreline/                            Shoreline, same layout
@@ -55,7 +56,7 @@ Shared files live in the root `assets/` folder. Each scene keeps its own files i
 
 ### The rules
 
-- **No libraries.** Plain JavaScript and Canvas 2D in the browser. Eleventy only builds the pages around the scene. Draw everything in code, with no image files beyond the logo and the share preview.
+- **No libraries.** Plain JavaScript and Canvas 2D in the browser. Eleventy only builds the pages around the scene. Draw everything in code, with no image files beyond the logo, the share preview and the landing card's clips.
 - **One seed from the clock.** `assets/js/nightcity.js` seeds one generator from the moment the page opens and shares it as `NightCity.R`, with helpers like `rr`, `pick`, `chance`, `expo` and `noise`. Every random choice comes from it, never from `Math.random`. The overlay shows the seed in the log.
 - **Nothing loops.** Each kind of event waits on its own timer with exponentially distributed gaps, so the scene has bursts and lulls instead of a beat. Vary every event from continuous ranges, and let smooth noise drift the overall mood over minutes.
 - **Reduced motion.** Respect `prefers-reduced-motion` and show a still frame instead.
@@ -72,15 +73,16 @@ A scene's `main.js` holds only its world. The shared runtime and the scene layou
 ### Checklist
 
 1. Create a folder at the root named after the scene in kebab case, for example `night-train/`, with `README.md`, `assets/css/style.css`, `assets/js/main.js` and `assets/images/logo.svg`.
-2. Add `night-train.11tydata.json`, copied from another scene, with `"tags": "scene"`, an `order` one above the newest scene (the landing page shows the newest first), the date it was added as `added` in `YYYY-MM-DD` form, your GitHub username as `author`, the title, descriptions, share text, canvas label, log counters and landing card text.
+2. Add `night-train.11tydata.json`, copied from another scene, with `"tags": "scene"`, an `order` one above the newest scene (the landing page shows the newest first), the date it was added as `added` in `YYYY-MM-DD` form, your GitHub username as `author`, the title, descriptions, share text, canvas label, log counters and landing card text. The landing card shows the first sentence of that text, so make it one that stands alone.
 3. Add `index.njk` with `{% extends "layouts/scene.njk" %}`, and `embed.njk` copied from another scene.
 4. Make the logo 16×16 pixel art in the scene's palette: one SVG path per colour with `shape-rendering="crispEdges"`. The layout uses it as the favicon.
 5. Add a 1200x630 share preview at `assets/images/og.jpg`.
-6. Write the scene's `README.md`: what it shows, the files, and how it works.
-7. Add the folder to `SCENES` in `embed.js`, and add it to the list of `data-scene` values in the root README's Embed section.
-8. Add a row to the scenes table in the root `README.md`, with yourself in the By column (see below).
+6. Record the clips for its landing card. The landing page shows a small GIF of each scene instead of running it. With `just serve` running, `just previews night-train` writes `card.gif`, `card-wide.gif` and a still of each to `assets/images`. It needs Chrome and ffmpeg. `--wait=40` lets the scene run for longer before recording starts.
+7. Write the scene's `README.md`: what it shows, the files, and how it works.
+8. Add the folder to `SCENES` in `embed.js`, and add it to the list of `data-scene` values in the root README's Embed section.
+9. Add a row to the scenes table in the root `README.md`, with yourself in the By column (see below).
 
-The landing page card and the offline cache come from the build, so there is nothing to add for those.
+The landing page card and the offline cache come from the build, so there is nothing more to add for those.
 
 ### Credit yourself
 
@@ -107,7 +109,7 @@ This applies to READMEs, page copy, code comments and commit messages:
 
 - Run `just check`.
 - Check the pages you touched in a browser at 375px, 1024px and 1600px wide: no sideways scroll, no console errors, and reduced motion still works.
-- For a scene, check it on its own, inside the landing page card, and at its `embed/` page.
+- For a scene, check it on its own, at its `embed/` page, and its clip in the landing page card. If the scene's look changed, record its clips again with `just previews`.
 - Keep one change per pull request, and say in the description what changed and how you checked it. A short screen recording helps a lot for a new scene.
 
 By contributing, you agree that your work is released under the project's [MIT License](LICENSE).

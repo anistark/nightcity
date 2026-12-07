@@ -19,13 +19,18 @@ ogPath: ""
         <li>
           <a class="scene" href="{{ s.url.slice(1) }}">
             <div class="preview">
-              <iframe data-src="{{ s.url.slice(1) }}" title="Live preview of {{ s.data.title }}" tabindex="-1" aria-hidden="true"></iframe>
+{#- A short clip of the scene, recorded with scripts/card-previews.js, instead of the scene itself, so the page stays
+     light however many scenes there are. Each card carries the clip for an ordinary card and for a wide one, the
+     styles show the one that fits, and the other is never fetched. Reduced motion gets a still. #}
+{%- set img = s.url.slice(1) + "assets/images/" %}
+              <picture><source media="(prefers-reduced-motion: reduce)" srcset="{{ img }}card.webp"><img src="{{ img }}card.gif" width="480" height="300" alt="" loading="lazy" decoding="async"></picture>
+              <picture class="wide"><source media="(prefers-reduced-motion: reduce)" srcset="{{ img }}card-wide.webp"><img src="{{ img }}card-wide.gif" width="720" height="258" alt="" loading="lazy" decoding="async"></picture>
               <span class="added">Added on <time datetime="{{ s.data.added }}">{{ s.data.added | cardDate }}</time></span>
             </div>
             <div class="info">
               <div>
                 <h3>{{ s.data.title }}</h3>
-                <p>{{ s.data.card }}</p>
+                <p>{{ s.data.card | firstSentence }}</p>
               </div>
             </div>
           </a>
@@ -56,11 +61,6 @@ ogPath: ""
 {% endblock %}
 
 {% block scripts %}
-<script>
-// Each live preview runs its full scene, so skip them for viewers who prefer reduced motion.
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const f of document.querySelectorAll('iframe[data-src]'))f.src=f.dataset.src;
-
-</script>
 <script src="{{ root }}assets/js/site.js" defer></script>
 <script src="{{ root }}assets/js/pwa.js" defer></script>
 {% endblock %}

@@ -27,6 +27,7 @@ The title and clock sit in the top-left corner, and the scoreboard at the top: e
 | `assets/js/main.js` | The whole simulation: court, players, ball physics, aiming, rules, scoring, events, drawing |
 | `assets/images/logo.svg` | 16×16 pixel logo for the favicon |
 | `assets/images/og.jpg` | 1200x630 share preview |
+| `assets/images/card.gif`, `card-wide.gif` | Short clips for the landing page card, with a still of each as `.webp` |
 
 There are no libraries. Everything, including the avatars, is drawn with plain Canvas 2D at the screen's full resolution. The only outside request is the Pixelspace font for the overlay. The seed, frame loop and embed mode come from `assets/js/nightcity.js` in the project root, and the overlay and its controls from the shared scene layout, `scene-ui.js` and `scene-ui.css`.
 

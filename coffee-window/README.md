@@ -28,6 +28,7 @@ The title and clock sit in the top-left corner.
 | `assets/library.json` | The books the shelf picks from: each title and author in its own language and script, with English names beside the rest |
 | `assets/images/logo.svg` | 16x16 pixel logo for the favicon |
 | `assets/images/og.jpg` | 1200x630 share preview |
+| `assets/images/card.gif`, `card-wide.gif` | Short clips for the landing page card, with a still of each as `.webp` |
 
 ## How it works
 

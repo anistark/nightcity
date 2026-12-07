@@ -35,49 +35,63 @@ main{flex:1;padding:64px 0}
 h1{margin:0;font-weight:400;font-size:32px;line-height:1.25;letter-spacing:.04em;text-transform:uppercase;color:var(--amber)}
 .lead{margin:20px 0 0;font-size:16px}
 section{margin-top:112px}
-h2.section{margin:0 0 36px;font-weight:400;font-size:16px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+h2.section{margin:0 0 24px;font-weight:400;font-size:16px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
 
-/* Scene cards */
-.scenes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;grid-auto-flow:dense;gap:36px}
+/* Scene cards. Each card shows a short clip of its scene, whole, and the text under it takes up any height left over.
+   A wide card sets --std and --wd to swap to the wide clip and --shape for the preview's proportions. Where it takes
+   its height from the card beside it, --grow and --rest hand the spare height to the preview instead of the text. */
+.scenes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:24px}
 .scenes>li{display:flex;min-width:0}
 .scene{flex:1;display:flex;flex-direction:column;text-decoration:none;border:1px solid var(--edge);background:var(--panel)}
 .scene:hover{border-color:var(--amber)}
-.preview{position:relative;flex:1 0 auto;aspect-ratio:1.43/1;background:linear-gradient(#0b0c26,#1a1440 70%,#0c0a18);overflow:hidden}
-/* A bento grid in groups of five, with one wide card in each so five cards fill the grid with no gaps.
-   The wide card swaps sides from group to group: the first card of the first five, the second of the next five.
-   With three columns it sits on the left, then across the second and third columns, and its preview stretches to
-   the height of the card beside it, so the row stays even.
-   A last group of four cards makes its third card wide as well, so the final row fills too. With three columns, a
-   last group of three has no wide card at all, since three cards already fill the row. */
-@media (min-width:768px){
+.preview{position:relative;flex:var(--grow,0 0 auto);min-height:0;aspect-ratio:var(--shape,1.6/1);background:linear-gradient(#0b0c26,#1a1440 70%,#0c0a18);overflow:hidden}
+.preview picture{display:var(--std,block)}
+.preview picture.wide{display:var(--wd,none)}
+.preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* A bento grid in groups of ten, with two wide cards in each so the cards fill the grid with no gaps. The wide card
+   swaps sides: the first card of a group, then the seventh. */
+/* Two columns. The card before a right-hand wide card pairs with the one after it, and a card left on its own runs wide. */
+@media (min-width:640px) and (max-width:1023.98px){
   .scenes{grid-template-columns:repeat(2,1fr);grid-auto-flow:row dense}
-  .scenes>li:is(:nth-child(10n+1),:nth-child(10n+7)){grid-column:span 2}
-  .scenes>li:is(:nth-child(10n+1),:nth-child(10n+7)) .preview{aspect-ratio:2.4/1}
-  /* With two columns the card before a right-hand wide card pairs with the one after it. A card left on its own runs wide. */
+  .scenes>li:is(:nth-child(10n+1),:nth-child(10n+7)),
   .scenes>li:is(:nth-child(10n+2),:nth-child(10n+4),:nth-child(10n+6)):last-child,
-  .scenes>li:is(:nth-child(10n+6),:nth-child(10n+8)):nth-last-child(2){grid-column:span 2}
-  .scenes>li:is(:nth-child(10n+2),:nth-child(10n+4),:nth-child(10n+6)):last-child .preview,
-  .scenes>li:is(:nth-child(10n+6),:nth-child(10n+8)):nth-last-child(2) .preview{aspect-ratio:2.4/1}
+  .scenes>li:is(:nth-child(10n+6),:nth-child(10n+8)):nth-last-child(2){grid-column:span 2;--std:none;--wd:block;--shape:2.8/1}
 }
-@media (min-width:1200px){
-  .scenes{grid-template-columns:repeat(3,1fr);grid-auto-flow:row}
-  .scenes>li:is(:nth-child(10n+1),:nth-child(10n+7)) .preview,
-  .scenes>li:nth-child(10n+8):nth-last-child(2) .preview{aspect-ratio:auto;flex:1 1 0;min-height:0}
-  /* An unpaired wide card needs its own height instead of borrowing its neighbour's. */
-  .scenes>li:nth-child(10n+1):last-child .preview{aspect-ratio:2.4/1;flex:1 0 auto}
-  .scenes>li:is(:nth-child(10n+2),:nth-child(10n+4),:nth-child(10n+6)):last-child,
-  .scenes>li:nth-child(10n+6):nth-last-child(2){grid-column:auto}
-  .scenes>li:is(:nth-child(10n+2),:nth-child(10n+4),:nth-child(10n+6)):last-child .preview,
-  .scenes>li:nth-child(10n+6):nth-last-child(2) .preview{aspect-ratio:1.43/1}
+/* Three columns. The wide card sits on the left, then across the second and third columns, and its preview takes the
+   height of the card beside it, so the row stays even. */
+@media (min-width:1024px) and (max-width:1439.98px){
+  .scenes{grid-template-columns:repeat(3,1fr)}
+  /* A last group of four cards makes its third card wide as well, so its second row fills too. */
+  .scenes>li:is(:nth-child(10n+1),:nth-child(10n+7)),
+  .scenes>li:is(:nth-child(10n+3),:nth-child(10n+8)):nth-last-child(2){grid-column:span 2;--std:none;--wd:block;--shape:auto;--grow:1 1 0;--rest:0 0 auto}
+  /* A wide card with nothing beside it needs a height of its own. */
+  .scenes>li:nth-child(10n+1):last-child{--shape:2.8/1;--grow:initial;--rest:initial}
   /* A last group of three fills one row by itself, so none of its cards runs wide. */
   .scenes>li:nth-child(10n+1):nth-last-child(3),
-  .scenes>li:nth-child(10n+7):nth-last-child(2){grid-column:auto}
-  .scenes>li:nth-child(10n+1):nth-last-child(3) .preview,
-  .scenes>li:nth-child(10n+7):nth-last-child(2) .preview{aspect-ratio:1.43/1;flex:1 0 auto}
+  .scenes>li:nth-child(10n+7):nth-last-child(2){grid-column:auto;--std:initial;--wd:initial;--shape:initial;--grow:initial;--rest:initial}
 }
-.preview iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+/* Four columns. A group of ten fills three rows: the first wide card on the left of the first row, the second on the
+   right of the third. The rules after that are for a last group of fewer than ten, so its rows fill too. */
+@media (min-width:1440px){
+  .scenes{grid-template-columns:repeat(4,1fr);grid-auto-flow:row dense}
+  .scenes>li:is(:nth-child(10n+1),:nth-child(10n+7)),
+  .scenes>li:nth-child(10n+6):last-child{grid-column:span 2;--std:none;--wd:block;--shape:auto;--grow:1 1 0;--rest:0 0 auto}
+  .scenes>li:nth-child(10n+7){grid-column:3/span 2}
+  /* Wide cards that share a row only with each other, or stand alone, need a height of their own. */
+  .scenes>li:nth-child(10n+2):last-child,
+  .scenes>li:nth-child(10n+4):is(:nth-last-child(2),:nth-last-child(5)),
+  .scenes>li:nth-child(10n+5):is(:last-child,:nth-last-child(4)),
+  .scenes>li:nth-child(10n+9):last-child{grid-column:span 2;--std:none;--wd:block;--shape:2.8/1}
+  .scenes>li:nth-child(10n+1):is(:last-child,:nth-last-child(2)),
+  .scenes>li:nth-child(10n+7):nth-last-child(3){--shape:2.8/1;--grow:initial;--rest:initial}
+  /* Four cards or seven fill their rows with one wide card fewer. */
+  .scenes>li:nth-child(10n+1):nth-last-child(4),
+  .scenes>li:nth-child(10n+7):last-child{grid-column:auto;--std:initial;--wd:initial;--shape:initial;--grow:initial;--rest:initial}
+  /* With eight, the second wide card sits between the sixth and the eighth. */
+  .scenes>li:nth-child(10n+7):nth-last-child(2){grid-column:span 2}
+}
 .added{position:absolute;right:8px;bottom:8px;padding:2px 8px;font-size:16px;white-space:nowrap;color:var(--amber);background:rgba(44,22,84,.45);pointer-events:none}
-.info{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px 20px;padding:20px}
+.info{flex:var(--rest,1 0 auto);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px 20px;padding:16px}
 .info h3{margin:0;font-weight:400;font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
 .info p{margin:6px 0 0;color:var(--dim)}
 
@@ -111,7 +125,7 @@ h2.section{margin:0 0 36px;font-weight:400;font-size:16px;letter-spacing:.16em;t
 
 @media (min-width:640px){h1{font-size:48px}.lead{font-size:24px}}
 @media (min-width:1200px){h1{font-size:64px}}
-@media (max-width:640px){.preview{aspect-ratio:4/5}main{padding:36px 0}section{margin-top:64px}.request{padding:20px}}
+@media (max-width:640px){main{padding:36px 0}section{margin-top:64px}.request{padding:20px}}
 #sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 

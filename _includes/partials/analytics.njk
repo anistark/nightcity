@@ -1,6 +1,5 @@
-{#- Google Analytics, only for pages opened on their own. The landing page's live previews run inside frames, so they
-    would count every scene again on each visit, and local builds would count the developer. Embeds use their own
-    layout and never load this. -#}
+{#- Google Analytics, only for pages opened on their own. A scene framed on another page is not a visit, and local
+    builds would count the developer. Embeds use their own layout and never load this. -#}
 {%- if site.ga %}
 <script>
 (()=>{

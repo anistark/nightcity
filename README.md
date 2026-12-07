@@ -50,7 +50,7 @@ npm install
 just serve
 ```
 
-This serves the site at http://localhost:8765 and rebuilds on every change. The landing page lists every scene with a live preview and links to each one. The scenes themselves use no libraries, only plain JavaScript and Canvas 2D.
+This serves the site at http://localhost:8765 and rebuilds on every change. The landing page lists every scene with a short clip of it and links to each one. The scenes themselves use no libraries, only plain JavaScript and Canvas 2D.
 
 ## Embed a scene
 
@@ -70,7 +70,7 @@ These scenes are just the start. New scenes, fixes and ideas are welcome. [CONTR
 
 ## Privacy
 
-The site counts visits with Google Analytics. Embedded scenes, the landing page's live previews and local builds don't load it.
+The site counts visits with Google Analytics. Embedded scenes, scenes framed on other pages and local builds don't load it.
 
 ## License
 

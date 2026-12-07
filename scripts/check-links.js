@@ -17,7 +17,7 @@ const pages = [];
   }
 })(SITE);
 
-const ATTR = /\s(?:href|src|data-src)=["']([^"']+)["']|http-equiv=["']refresh["'][^>]*content=["'][^"']*url=([^"']+)["']/gi;
+const ATTR = /\s(?:href|src|srcset|data-src)=["']([^"']+)["']|http-equiv=["']refresh["'][^>]*content=["'][^"']*url=([^"']+)["']/gi;
 const external = u => /^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u);
 const problems = [];
 for (const page of pages) {

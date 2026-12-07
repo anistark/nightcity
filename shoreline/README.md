@@ -30,6 +30,7 @@ The title and clock sit in the top-left corner.
 | `assets/js/gl.js` | The scene: the beach, the bay and the city in one WebGL 2 fragment shader, with the waves and events that drive it |
 | `assets/images/logo.svg` | 16×16 pixel logo for the favicon |
 | `assets/images/og.jpg` | 1200x630 share preview |
+| `assets/images/card.gif`, `card-wide.gif` | Short clips for the landing page card, with a still of each as `.webp` |
 
 There are no libraries. The shader is plain WebGL 2 and the fallback plain Canvas 2D. The only outside request is the Pixelspace font for the overlay. The seed, frame loop and embed mode come from `assets/js/nightcity.js` in the project root, and the overlay and its controls from the shared scene layout, `scene-ui.js` and `scene-ui.css`.
 

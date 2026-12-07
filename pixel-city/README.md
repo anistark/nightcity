@@ -33,6 +33,7 @@ The title and clock sit in the top-left corner.
 | `assets/js/main.js` | The whole simulation: generator, world, events, drawing (about 46 KB) |
 | `assets/images/logo.svg` | 16×16 pixel logo for the favicon |
 | `assets/images/og.jpg` | 1200x630 share preview |
+| `assets/images/card.gif`, `card-wide.gif` | Short clips for the landing page card, with a still of each as `.webp` |
 
 The scene uses no libraries and no image files. Everything is drawn with plain Canvas 2D at a low resolution, then scaled up with crisp pixels. The only outside requests are two Google Fonts (Silkscreen and VT323) for the overlay. Offline, the overlay falls back to a monospace font and the scene runs the same. The seed, frame loop and embed mode come from `assets/js/nightcity.js` in the project root, and the overlay and its controls from the shared scene layout, `scene-ui.js` and `scene-ui.css`.
 

@@ -29,6 +29,7 @@ The title and clock sit in the top-left corner.
 | `assets/js/main.js` | The whole scene: the world, the light, the wind, the grass, the tree, the city, events and drawing |
 | `assets/images/logo.svg` | 16x16 pixel logo for the favicon |
 | `assets/images/og.jpg` | 1200x630 share preview |
+| `assets/images/card.gif`, `card-wide.gif` | Short clips for the landing page card, with a still of each as `.webp` |
 
 There are no libraries. Everything is drawn with plain Canvas 2D at the device's resolution, up to about 2.8 megapixels. The only outside request is the Pixelspace font for the overlay. The seed, frame loop and embed mode come from `assets/js/nightcity.js` in the project root, and the overlay and its controls from the shared scene layout, `scene-ui.js` and `scene-ui.css`.
 

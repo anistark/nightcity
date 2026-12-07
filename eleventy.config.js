@@ -24,6 +24,8 @@ export default function (eleventyConfig) {
     const [y, m, d] = iso.split('-').map(Number);
     return `${d} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m - 1]} ${y}`;
   });
+  // A scene's landing card has room for one sentence, so it shows the first one of the scene's card text.
+  eleventyConfig.addFilter('firstSentence', text => { const i = text.indexOf('. '); return i < 0 ? text : text.slice(0, i + 1); });
   eleventyConfig.addFilter('readText', path => readFileSync(path, 'utf8').trim());
   eleventyConfig.addFilter('readmeOf', path => readFileSync(join(dirname(path), 'README.md'), 'utf8').trim());
   // Structured data (schema.org JSON-LD) for search engines and agents: the site and its scenes on the landing page,
@@ -61,8 +63,9 @@ export default function (eleventyConfig) {
 }
 
 // Fills CORE in sw.js with every built file as a site-relative URL (folders for index pages), and CACHE with a hash of their contents.
-// Share images aren't needed offline, forwarding pages only point elsewhere, the sitemap and llms.txt files are for
-// crawlers and agents, and plan/ is only there locally.
+// Share images aren't needed offline, the landing page's clips are heavy and are kept once they have been seen,
+// forwarding pages only point elsewhere, the sitemap and llms.txt files are for crawlers and agents, and plan/ is
+// only there locally.
 function writeServiceWorker(out) {
   const skip = new Set(JSON.parse(readFileSync('_data/redirects.json', 'utf8')).map(r => r.from));
   const files = [];
@@ -73,7 +76,7 @@ function writeServiceWorker(out) {
       else files.push(relative(out, p).split('\\').join('/'));
     }
   })(out);
-  const keep = files.filter(f => f !== 'sw.js' && !f.startsWith('plan/') && !f.endsWith('/og.jpg') && f !== 'assets/images/og.jpg' && !skip.has(f) && !f.endsWith('.DS_Store') && !/^(sitemap\.xml|llms(-full)?\.txt)$/.test(f));
+  const keep = files.filter(f => f !== 'sw.js' && !f.startsWith('plan/') && !f.endsWith('/og.jpg') && f !== 'assets/images/og.jpg' && !/\/card(-wide)?\.gif$/.test(f) && !skip.has(f) && !f.endsWith('.DS_Store') && !/^(sitemap\.xml|llms(-full)?\.txt)$/.test(f));
   const hash = createHash('sha256');
   for (const f of keep) hash.update(f).update(readFileSync(join(out, f)));
   const urls = keep.map(f => f === 'index.html' ? './' : f.endsWith('/index.html') ? f.slice(0, -'index.html'.length) : f);
