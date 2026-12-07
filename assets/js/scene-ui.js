@@ -145,7 +145,9 @@
   const local=!/^https?:$/.test(location.protocol)||/^(localhost|127\.|\[::1\])/.test(location.hostname);
   const root=local?'https://anistark.github.io/nightcity/':new URL('..',location.href).href;
   const key=me.dataset.scene||'pixel-city',folder=location.pathname.split('/').filter(Boolean).slice(-2,-1)[0]||key;
-  const src=`${root}${local?key:folder}/embed/`,origin=new URL(root).origin;
+  const page=`${root}${local?key:folder}/`,src=`${page}embed/`,origin=new URL(root).origin;
+  // Markdown can't run a scene, so its snippet is the clip from the scene's landing card, linked to the scene.
+  const name=document.title.split(' | ')[0].replace(/[\[\]]/g,'');
   const style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:-1;pointer-events:none";
   const TABS=[
     ['HTML',`<script src="${root}embed.js" data-scene="${key}" async></script>`,
@@ -159,7 +161,9 @@
     ['React Native',`import { StyleSheet, View } from 'react-native';\nimport { WebView } from 'react-native-webview';\n\nexport function NightCityBackground() {\n  return (\n    <View style={StyleSheet.absoluteFill} pointerEvents="none">\n      <WebView\n        source={{ uri: '${src}' }}\n        scrollEnabled={false}\n        style={{ backgroundColor: '#07081a' }}\n      />\n    </View>\n  );\n}`,
       'Needs react-native-webview. Put it first inside a full-screen container, with your content after it.'],
     ['Flutter',`import 'package:flutter/material.dart';\nimport 'package:webview_flutter/webview_flutter.dart';\n\nclass NightCityBackground extends StatelessWidget {\n  NightCityBackground({super.key});\n\n  final controller = WebViewController()\n    ..setJavaScriptMode(JavaScriptMode.unrestricted)\n    ..setBackgroundColor(const Color(0xFF07081A))\n    ..loadRequest(Uri.parse('${src}'));\n\n  @override\n  Widget build(BuildContext context) =>\n      IgnorePointer(child: WebViewWidget(controller: controller));\n}`,
-      'Needs webview_flutter. Put it at the bottom of a Stack, with your content above it.']
+      'Needs webview_flutter. Put it at the bottom of a Stack, with your content above it.'],
+    ['Markdown',`[![${name}](${page}assets/images/card.gif)](${page})`,
+      'For a README, an issue or a note. Markdown cannot run a scene, so this shows a short looping clip of it that opens the live scene when clicked.']
   ];
   const ed=el('dialog',{class:'share-dlg embed-dlg','aria-labelledby':'embed-h'});
   const csp=`Content-Security-Policy: frame-src ${origin}; script-src 'self' ${origin};`;
@@ -182,6 +186,8 @@
   const show=i=>{
     [...tabs.children].forEach((b,j)=>{b.setAttribute('aria-selected',String(i===j));b.tabIndex=i===j?0:-1;});
     code.textContent=TABS[i][1];hint.textContent=TABS[i][2];
+    // The notes under the snippet are about frames and scripts, which a clip in Markdown doesn't use.
+    for(const n of ed.querySelectorAll('.embed-sub,.embed-notes'))n.style.display=TABS[i][0]==='Markdown'?'none':'';
   };
   TABS.forEach(([name],i)=>{const b=el('button',{type:'button',class:'embed-tab',role:'tab'},name);b.addEventListener('click',()=>show(i));tabs.append(b);});
   tabs.addEventListener('keydown',e=>{const n=TABS.length,cur=[...tabs.children].findIndex(b=>b.getAttribute('aria-selected')==='true');

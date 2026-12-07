@@ -62,7 +62,7 @@ Any scene can run as the live background of another site or app. Paste one line 
 
 `data-scene` is `pixel-city`, `basketball-court`, `rain-window`, `shoreline`, `bus-stop`, `one-sock`, `coffee-window`, `tennis-court`, `bonfire`, `diwali-night`, `snow-bubble`, `aurora`, `sakura-bus-stand`, `mandala`, `starry-nights`, `windy-hill`, `afterglow`, `violet-hour`, `room` or `slow-smoke`. Add `data-target="#hero"` to fill one element instead of the page, `data-dim="0.4"` to darken the scene under your text, or `data-quality="high"` for full resolution. The scene runs in an iframe, ignores clicks, is hidden from screen readers, and pauses while scrolled out of view.
 
-Each scene's share dialog has an **Embed** option with snippets for HTML, a plain iframe, React, Vue, React Native and Flutter, plus the Content Security Policy line a site may need and a note on transparent backgrounds.
+Each scene's share dialog has an **Embed** option with snippets for HTML, a plain iframe, React, Vue, React Native and Flutter, plus the Content Security Policy line a site may need and a note on transparent backgrounds. Its Markdown snippet is for a README or a note, where a scene can't run: it shows a short looping clip of the scene that links to it.
 
 ## Contribute
 
