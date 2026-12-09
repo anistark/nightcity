@@ -7,6 +7,8 @@ export default function (eleventyConfig) {
   for (const path of ['assets', '*/assets', 'embed.js', 'manifest.webmanifest']) {
     eleventyConfig.addPassthroughCopy(path);
   }
+  // The screen saver's sources and the bundle built from the site are not part of the site.
+  eleventyConfig.ignores.add('screensaver/**');
   // In `just serve`, copy changed files into _site/ too, so edits to scene code show up on reload.
   eleventyConfig.setServerPassthroughCopyBehavior('copy');
   // The private plan/ tools, like the share preview composer, are served locally but never deployed.

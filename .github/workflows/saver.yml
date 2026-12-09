@@ -1,0 +1,48 @@
+# Builds the screen savers and publishes them as a GitHub release when a saver-v* tag is pushed, for example saver-v1.0.0.
+# The scenes' Screen saver dialog links to releases/latest/download/, so the newest release is the one people get.
+# Run it by hand to check that both savers still build, without publishing anything.
+name: Screen savers
+
+on:
+  push:
+    tags: ['saver-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # One macOS runner builds both: the Mac saver needs it, and the Linux package is plain files.
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Version
+        id: version
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then echo "value=${GITHUB_REF_NAME#saver-v}" >> "$GITHUB_OUTPUT"; else echo "value=0.0.0" >> "$GITHUB_OUTPUT"; fi
+      - run: node scripts/saver-bundle.js
+      - run: screensaver/macos/build.sh "${{ steps.version.outputs.value }}"
+      - run: screensaver/linux/package.sh
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          cat > notes.md <<EOF
+          Night City scenes as a screen saver. Pick a scene in the saver's options, or Shuffle for a different one each time.
+
+          **macOS 13 or later:** unzip NightCity.saver.zip and double-click Night City.saver. It is not notarized, so macOS blocks it the first time: open System Settings, Privacy and Security, click Open Anyway, then double-click it again.
+
+          **Linux:** unpack nightcity-saver-linux.tar.gz and run ./nightcity-saver-linux/install.sh. It works with GNOME on Wayland or X11, XScreenSaver, and idle tools like swayidle and hypridle.
+          EOF
+          gh release create "$GITHUB_REF_NAME" --title "Screen saver $VERSION" --notes-file notes.md \
+            screensaver/build/NightCity.saver.zip screensaver/build/nightcity-saver-linux.tar.gz

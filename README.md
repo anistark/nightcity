@@ -65,6 +65,15 @@ Any scene can run as the live background of another site or app. Paste one line 
 
 Each scene's share dialog has an **Embed** option with snippets for HTML, a plain iframe, React, Vue, React Native and Flutter, plus the Content Security Policy line a site may need and a note on transparent backgrounds. Its Markdown snippet is for a README or a note, where a scene can't run: it shows a short looping clip of the scene that links to it.
 
+## Screen saver
+
+Every scene can be your screen saver on macOS and Linux. Each scene's share dialog has a **Screen saver** option with the download and the steps for your system, and the downloads are on the [releases page](https://github.com/anistark/nightcity/releases/latest).
+
+- **macOS 13 or later:** unzip `NightCity.saver.zip` and double-click `Night City.saver`. It isn't notarized, so the first time macOS stops it: open System Settings, Privacy and Security, and click Open Anyway. Pick a scene, or Shuffle for a different one each time, in the screen saver's Options.
+- **Linux:** unpack `nightcity-saver-linux.tar.gz` and run `./nightcity-saver-linux/install.sh --scene basketball-court`. It needs Python 3 with PyGObject and WebKit2GTK. On GNOME, on Wayland or X11, it starts after 5 minutes idle. It also works as an XScreenSaver hack, and from idle tools like swayidle and hypridle on other Wayland desktops.
+
+The savers carry their own copy of the scenes, so they work offline and never load the website. To build them, `just saver` bundles the scenes, `screensaver/macos/build.sh` builds the Mac saver with the Xcode command line tools, and `screensaver/linux/package.sh` packs the Linux one. Pushing a `saver-v*` tag publishes both as a release.
+
 ## Contribute
 
 These scenes are just the start. New scenes, fixes and ideas are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project is laid out and how to add a scene, including how to credit yourself in the table above.

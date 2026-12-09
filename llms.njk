@@ -6,7 +6,7 @@ eleventyExcludeFromCollections: true
 
 > {{ site.description | safe }} Each scene is a small set of rules fed by one random generator seeded from the moment the page opens, drawn live in the browser with plain JavaScript and Canvas 2D. Nothing is a stored clip and nothing loops, so no two runs play the same way.
 
-Every scene runs full screen in any modern browser, installs as an app and opens offline. Any scene can also run as the live background of another site with one script tag. The code is MIT licensed, by {{ site.author }}, and new scenes are welcome.
+Every scene runs full screen in any modern browser, installs as an app and opens offline. Any scene can also run as the live background of another site with one script tag, or as a screen saver on macOS and Linux. The code is MIT licensed, by {{ site.author }}, and new scenes are welcome.
 
 ## Scenes
 {% for s in collections.scenes %}
@@ -16,6 +16,10 @@ Every scene runs full screen in any modern browser, installs as an app and opens
 ## Embed a scene
 
 - [Embed guide]({{ site.repo }}#embed-a-scene): paste `<script src="{{ site.url }}embed.js" data-scene="pixel-city" async></script>` before `</body>`, with `data-scene` set to {% for s in collections.scenes %}`{{ s.data.ogPath | replace('/', '') }}`{{ ', ' if not loop.last }}{% endfor %}
+
+## Screen saver
+
+- [Screen saver guide]({{ site.repo }}#screen-saver): every scene as a macOS or Linux screen saver, downloaded from the [latest release]({{ site.repo }}/releases/latest), with a scene picker and a Shuffle option
 
 ## Docs
 

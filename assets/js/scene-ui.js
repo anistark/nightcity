@@ -3,6 +3,7 @@
    counters, the log toggle (L) and hiding the overlay (H, or a click on the scene).
    Then it adds a back link to Night City (bottom left), and in the top-right corner a share button that opens
    a dialog of share options, beside a fullscreen toggle (F). On an iPhone, that button explains the Home Screen instead.
+   The share dialog also leads to embedding the scene and, on a computer, to installing the scenes as a screen saver.
    Load it after the scene, with data-text set to the share message. {seed} in the message becomes the scene's seed. */
 (()=>{
   const me=document.currentScript,hud=document.getElementById('hud'),logBtn=document.getElementById('logBtn'),NC=window.NightCity;
@@ -56,7 +57,8 @@
     reddit:['......#..','....##.#.','....#....','.#######.','#.......#','#.#...#.#','#.......#','#..###..#','.#######.'],
     copy:['..######.','..#....#.','######.#.','#....#.#.','#....#.#.','#....###.','#....#...','######...','.........'],
     more:['....#....','...###...','..#.#.#..','....#....','#...#...#','#.......#','#.......#','#.......#','#########'],
-    embed:['.........','.....#...','..#..##..','.#..#..#.','#...#...#','.#..#..#.','..##..#..','...#.....','.........']
+    embed:['.........','.....#...','..#..##..','.#..#..#.','#...#...#','.#..#..#.','..##..#..','...#.....','.........'],
+    saver:['#########','#.......#','#.#.....#','#..#....#','#.......#','#########','....#....','..#####..','.........']
   };
   const el=(tag,attrs,html)=>{const e=document.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html!==undefined)e.innerHTML=html;return e;};
 
@@ -200,4 +202,53 @@
   const openEmbed=()=>{show(0);ed.showModal();};
   ed.querySelector('.share-close').addEventListener('click',()=>ed.close());
   ed.addEventListener('click',e=>{if(e.target===ed)ed.close();});
+
+  // Screen saver: every scene as a Mac or Linux screen saver, downloaded from the newest GitHub release, with the steps to
+  // install it and pick this scene. Phones and tablets have no screen savers, so they don't get the button.
+  const touch=/Android|iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(touch)return;
+  const saverBtn=el('button',{type:'button',class:'share-embed','aria-haspopup':'dialog'},`${icon(MARK.saver,24)}<span>Screen saver</span>`);
+  dlg.querySelector('.share-extra').append(saverBtn);
+  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const dl='https://github.com/anistark/nightcity/releases/latest/download/',title=esc(name);
+  const codeBox=(txt,label)=>`<div class="code-box"><button type="button" class="ctl code-copy" aria-label="${label}" title="Copy">${icon(MARK.copy,16)}</button><pre><code>${esc(txt)}</code></pre></div>`;
+  const get=(file,os)=>`<a class="share-embed saver-get" href="${dl}${file}" download>${icon(MARK.saver,24)}<span>Download for ${os}</span></a>`;
+  const OS=[
+    ['macOS',`${get('NightCity.saver.zip','macOS')}
+      <ol class="tip-steps saver-steps">
+        <li>Unzip it and double-click Night City.saver.</li>
+        <li>macOS stops it the first time, because it isn't notarized. Click Done, open System Settings, Privacy and Security, and click Open Anyway beside Night City.saver. Then double-click it again and install it.</li>
+        <li>In System Settings, Screen Saver, choose Night City, then Options, and pick ${title}. Shuffle shows a different scene each time.</li>
+      </ol>
+      <p class="embed-hint">Needs macOS 13 or later. If Open Anyway doesn't show up, run this in Terminal and double-click it again.</p>
+      ${codeBox('xattr -dr com.apple.quarantine "$HOME/Downloads/Night City.saver"','Copy command')}`],
+    ['Linux',`${get('nightcity-saver-linux.tar.gz','Linux')}
+      <ol class="tip-steps saver-steps">
+        <li>Install what it runs on. On Debian or Ubuntu:${codeBox('sudo apt install python3-gi gir1.2-webkit2-4.1','Copy command')}The installer names the packages for Fedora and Arch.</li>
+        <li>Unpack it and install it with this scene:${codeBox(`cd ~/Downloads\ntar -xzf nightcity-saver-linux.tar.gz\n./nightcity-saver-linux/install.sh --scene ${key}`,'Copy commands')}</li>
+        <li>On GNOME it now starts after 5 minutes idle. For XScreenSaver, sway or Hyprland, the installer prints the line to add.</li>
+      </ol>
+      <p class="embed-hint">Wayland has no screen savers as such, so outside GNOME it runs as a full-screen window started by your idle tool, and closes when you touch the keyboard or mouse.</p>`]
+  ];
+  const sd=el('dialog',{class:'share-dlg embed-dlg saver-dlg','aria-labelledby':'saver-h'});
+  sd.innerHTML=`<div class="share-head"><h2 id="saver-h">Screen saver</h2><button type="button" class="ctl share-close" aria-label="Close">${ICON.close}</button></div>
+    <p class="share-text">Run ${title} or any other Night City scene as your screen saver. It works offline and never repeats.</p>
+    <div class="embed-tabs" role="tablist" aria-label="System"></div><div class="saver-panel" role="tabpanel"></div>`;
+  document.body.append(sd);
+  const stabs=sd.querySelector('.embed-tabs'),spanel=sd.querySelector('.saver-panel');
+  const sshow=i=>{[...stabs.children].forEach((b,j)=>{b.setAttribute('aria-selected',String(i===j));b.tabIndex=i===j?0:-1;});spanel.innerHTML=OS[i][1];};
+  OS.forEach(([os],i)=>{const b=el('button',{type:'button',class:'embed-tab',role:'tab'},os);b.addEventListener('click',()=>sshow(i));stabs.append(b);});
+  stabs.addEventListener('keydown',e=>{const cur=[...stabs.children].findIndex(b=>b.getAttribute('aria-selected')==='true');
+    const nx=e.key==='ArrowRight'||e.key==='ArrowLeft'?1-cur:-1;if(nx>=0){e.preventDefault();sshow(nx);stabs.children[nx].focus();}});
+  spanel.addEventListener('click',async e=>{
+    const b=e.target.closest('.code-copy');if(!b)return;
+    try{await navigator.clipboard.writeText(b.parentNode.querySelector('code').textContent);b.classList.add('done');b.setAttribute('aria-label','Copied');}catch(err){b.setAttribute('aria-label','Press Ctrl+C');}
+    setTimeout(()=>{b.classList.remove('done');b.setAttribute('aria-label','Copy');},1600);
+  });
+  // The visitor's own system comes first: Linux, and ChromeOS, which runs Linux apps, or macOS for everyone else.
+  const plat=((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent).toLowerCase();
+  const mine=/linux|x11|cros|chrome os/.test(plat)?1:0;
+  saverBtn.addEventListener('click',()=>{dlg.close();sshow(mine);sd.showModal();});
+  sd.querySelector('.share-close').addEventListener('click',()=>sd.close());
+  sd.addEventListener('click',e=>{if(e.target===sd)sd.close();});
 })();

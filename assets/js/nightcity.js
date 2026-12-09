@@ -1,10 +1,10 @@
 /* Night City scene runtime: the parts every scene shares, so a scene's own main.js holds only its world.
    Load it before the scene's main.js. It gives each scene, on window.NightCity:
    - one seeded generator: the moment the page opened, formatted YYYY-MM-DD HH:MM:SS.mmm, hashed with cyrb128 into sfc32
-   - the frame loop, with reduced motion, ?speed, the low-quality embed mode and pause and play from a host page
+   - the frame loop, with reduced motion, ?speed, the low-quality embed mode, the screen saver mode and pause and play from a host page
    - the event log and counters, which scene-ui.js shows in the overlay
    - the loading screen: it starts the scene's own scripts after the page has painted, and takes the screen down once the scene has drawn
-   - a screen wake lock outside embeds */
+   - a screen wake lock outside embeds and screen savers */
 (()=>{
 'use strict';
 const QS=new URLSearchParams(location.search);
@@ -12,8 +12,11 @@ const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').ma
 // A scene's embed page, or ?embed on the full page, runs the scene as a background on another site: no overlay,
 // no wake lock, lower quality unless q=high, and the host page can pause and resume it with
 // postMessage({nightcity:'pause'}) and {nightcity:'play'}.
-const EMBED=QS.has('embed')||document.documentElement.hasAttribute('data-embed');
-const LOWQ=EMBED&&QS.get('q')!=='high';
+// ?saver runs the embed page as a screen saver: no overlay and no wake lock, like an embed, but at full quality,
+// because it has the whole screen to itself and nothing else to share the machine with.
+const SAVER=QS.has('saver');
+const EMBED=SAVER||QS.has('embed')||document.documentElement.hasAttribute('data-embed');
+const LOWQ=EMBED&&!SAVER&&QS.get('q')!=='high';
 // ?speed=8 runs a scene faster, which helps when checking how it plays out.
 const SPEED=Math.max(.1,Math.min(16,parseFloat(QS.get('speed'))||1));
 if(EMBED)document.documentElement.classList.add('embed');
@@ -24,7 +27,10 @@ function sfc32(a,b,c,d){return()=>{a>>>=0;b>>>=0;c>>>=0;d>>>=0;let x=(a+b)|0;a=b
    cyrb128 hashes that string into four 32-bit words to fill the generator's whole state. */
 const p2=n=>String(n).padStart(2,'0');
 const NOW=new Date();
-const SEED_STR=NOW.getFullYear()+'-'+p2(NOW.getMonth()+1)+'-'+p2(NOW.getDate())+' '+p2(NOW.getHours())+':'+p2(NOW.getMinutes())+':'+p2(NOW.getSeconds())+'.'+String(NOW.getMilliseconds()).padStart(3,'0');
+/* A screen saver starts one copy per display, often in the same millisecond, so ?salt=n, the display's number,
+   is added to the seed to keep them apart. Without a salt the seed is the time alone. */
+const SALT=(QS.get('salt')||'').replace(/\D/g,'').slice(0,3);
+const SEED_STR=NOW.getFullYear()+'-'+p2(NOW.getMonth()+1)+'-'+p2(NOW.getDate())+' '+p2(NOW.getHours())+':'+p2(NOW.getMinutes())+':'+p2(NOW.getSeconds())+'.'+String(NOW.getMilliseconds()).padStart(3,'0')+(SALT?' #'+SALT:'');
 function cyrb128(s){let h1=1779033703,h2=3144134277,h3=1013904242,h4=2773480762;for(let i=0;i<s.length;i++){const k=s.charCodeAt(i);h1=h2^Math.imul(h1^k,597399067);h2=h3^Math.imul(h2^k,2869860233);h3=h4^Math.imul(h3^k,951274213);h4=h1^Math.imul(h4^k,2716044539);}h1=Math.imul(h3^(h1>>>18),597399067);h2=Math.imul(h4^(h2>>>22),2869860233);h3=Math.imul(h1^(h3>>>17),951274213);h4=Math.imul(h2^(h4>>>19),2716044539);h1^=(h2^h3^h4);h2^=h1;h3^=h1;h4^=h1;return[h1>>>0,h2>>>0,h3>>>0,h4>>>0];}
 const R=sfc32(...cyrb128(SEED_STR));
 for(let i=0;i<20;i++)R();
@@ -101,7 +107,7 @@ if(!EMBED){wake();document.addEventListener('visibilitychange',wake);}
 
 // scene-ui.js replaces ui with the overlay's own tick and refresh. Embeds have no overlay, so these stay empty.
 // paused freezes a scene for ?debug tools, refresh() redraws the overlay once a scene is running.
-const NC=window.NightCity={RM,EMBED,LOWQ,SPEED,DEBUG:QS.has('debug'),seed:SEED_STR,
+const NC=window.NightCity={RM,EMBED,SAVER,LOWQ,SPEED,DEBUG:QS.has('debug'),seed:SEED_STR,
   sfc32,cyrb128,R,rr,ri,pick,chance,expo,gauss,shuffle,wpick,NT,noise,fbm,p2,fmtTime,
   log,stats,entries,counts,logVersion:0,run,loaded,paused:false,refresh(){},ui:{tick(){},refresh(){}}};
 })();

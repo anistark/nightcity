@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Night City as a Linux screen saver.
+
+It shows a scene in a WebKitGTK web view, in one of two ways:
+
+  nightcity-saver                     as an XScreenSaver hack, drawing into the window in $XSCREENSAVER_WINDOW
+  nightcity-saver --kiosk             full screen on every monitor, quitting on any key, click or movement, for
+                                      GNOME, KDE, sway and other desktops that start it from an idle timer
+  nightcity-saver --window            in an ordinary window, for trying it out
+
+  --scene NAME     a scene's folder name, such as basketball-court (the default), or shuffle for a different scene each time
+  --list           print the scenes and exit
+
+The scenes are the files scripts/saver-bundle.js builds, served to the web view from a small server on the loopback
+address that only this program uses, so a scene's workers and fetches behave as they do on the website, and nothing is
+loaded over the network. Needs Python 3 with PyGObject, GTK 3 and WebKit2GTK 4.1 or 4.0.
+"""
+import argparse
+import functools
+import http.server
+import json
+import os
+import signal
+import sys
+import threading
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+WEB_DIRS = [
+    os.environ.get('NIGHTCITY_WEB', ''),
+    os.path.join(HERE, 'web'),
+    os.path.join(HERE, '..', 'share', 'nightcity-saver', 'web'),
+    os.path.expanduser('~/.local/share/nightcity-saver/web'),
+    '/usr/share/nightcity-saver/web',
+]
+WEB = next((os.path.realpath(d) for d in WEB_DIRS if d and os.path.isfile(os.path.join(d, 'index.html'))), None)
+
+
+def scenes():
+    with open(os.path.join(WEB, 'scenes.json'), encoding='utf-8') as f:
+        return json.load(f)
+
+
+def parse():
+    p = argparse.ArgumentParser(prog='nightcity-saver', description='Night City scenes as a screen saver.')
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument('--kiosk', action='store_true', help='full screen on every monitor, quit on input')
+    mode.add_argument('--window', action='store_true', help='run in an ordinary window')
+    p.add_argument('--scene', default='basketball-court', help='scene folder name, or shuffle')
+    p.add_argument('--list', action='store_true', help='list the scenes and exit')
+    # XScreenSaver passes -root to hacks it runs fullscreen, and its settings pass -window-id for the preview.
+    p.add_argument('-root', '--root', action='store_true', help=argparse.SUPPRESS)
+    p.add_argument('-window-id', '--window-id', help=argparse.SUPPRESS)
+    return p.parse_args()
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
+                      '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.svg': 'image/svg+xml'}
+
+    def log_message(self, *args):
+        pass
+
+    def end_headers(self):
+        self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
+
+
+def serve():
+    """Serves the scenes on a free port of the loopback address, for the life of the program."""
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=WEB))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server.server_address[1]
+
+
+def address(port, scene, salt):
+    url = f'http://127.0.0.1:{port}/index.html?scene={scene}'
+    # Every monitor after the first passes its number as the salt, so two monitors never show the same scene.
+    return url + (f'&salt={salt}' if salt else '')
+
+
+def main():
+    args = parse()
+    if WEB is None:
+        sys.exit('nightcity-saver: no scenes found. Install with install.sh, or set NIGHTCITY_WEB to the web folder.')
+    if args.list:
+        for s in scenes():
+            print(f"{s['folder']:<20} {s['title']}")
+        return
+
+    import gi
+    gi.require_version('Gtk', '3.0')
+    gi.require_version('Gdk', '3.0')
+    try:
+        gi.require_version('WebKit2', '4.1')
+    except ValueError:
+        gi.require_version('WebKit2', '4.0')
+    from gi.repository import Gdk, Gtk, WebKit2
+
+    port = serve()
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+
+    def web_view(salt):
+        view = WebKit2.WebView()
+        view.set_background_color(Gdk.RGBA(7 / 255, 8 / 255, 26 / 255, 1))
+        view.load_uri(address(port, args.scene, salt))
+        return view
+
+    xid = args.window_id or os.environ.get('XSCREENSAVER_WINDOW')
+    if not args.kiosk and not args.window and xid:
+        hack(Gtk, Gdk, web_view(0), int(xid, 0))
+    elif args.kiosk:
+        kiosk(Gtk, Gdk, web_view)
+    else:
+        win = Gtk.Window(title='Night City')
+        win.set_default_size(1280, 800)
+        win.add(web_view(0))
+        win.connect('destroy', Gtk.main_quit)
+        win.show_all()
+    Gtk.main()
+
+
+def hack(Gtk, Gdk, view, xid):
+    """Draws into the window XScreenSaver made, by moving our own window inside it."""
+    from gi.repository import GdkX11
+    display = Gdk.Display.get_default()
+    if not isinstance(display, GdkX11.X11Display):
+        sys.exit('nightcity-saver: XScreenSaver mode needs X11. On Wayland, use --kiosk from an idle timer.')
+    parent = GdkX11.X11Window.foreign_new_for_display(display, xid)
+    win = Gtk.Window(type=Gtk.WindowType.POPUP)
+    win.add(view)
+    win.realize()
+    own = win.get_window()
+    own.reparent(parent, 0, 0)
+
+    def fit():
+        w, h = parent.get_width(), parent.get_height()
+        win.resize(w, h)
+        own.move_resize(0, 0, w, h)
+        return True
+
+    fit()
+    win.show_all()
+    # XScreenSaver resizes its window when the screens change, so keep matching it.
+    from gi.repository import GLib
+    GLib.timeout_add_seconds(2, fit)
+
+
+def kiosk(Gtk, Gdk, web_view):
+    """One full-screen window per monitor, all closing on the first key press, click or real movement."""
+    display = Gdk.Display.get_default()
+    blank = Gdk.Cursor.new_for_display(display, Gdk.CursorType.BLANK_CURSOR)
+    start = {}
+
+    def quit_on(widget, event):
+        if event.type == Gdk.EventType.MOTION_NOTIFY:
+            # A window opening under a still pointer can send a motion event, so only a real move counts.
+            p = (event.x_root, event.y_root)
+            first = start.setdefault('p', p)
+            if abs(p[0] - first[0]) + abs(p[1] - first[1]) < 12:
+                return False
+        Gtk.main_quit()
+        return True
+
+    for i in range(display.get_n_monitors()):
+        geo = display.get_monitor(i).get_geometry()
+        win = Gtk.Window(title='Night City')
+        win.move(geo.x, geo.y)
+        win.set_default_size(geo.width, geo.height)
+        view = web_view(i)
+        win.add(view)
+        for w in (win, view):
+            w.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.KEY_PRESS_MASK | Gdk.EventMask.SCROLL_MASK)
+            for sig in ('key-press-event', 'button-press-event', 'motion-notify-event', 'scroll-event'):
+                w.connect(sig, quit_on)
+        win.connect('destroy', Gtk.main_quit)
+        win.connect('realize', lambda w: w.get_window().set_cursor(blank))
+        win.show_all()
+        win.fullscreen_on_monitor(win.get_screen(), i)
+
+
+if __name__ == '__main__':
+    main()
