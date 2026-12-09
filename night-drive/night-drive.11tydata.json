@@ -1,0 +1,30 @@
+{
+  "tags": "scene",
+  "order": 21,
+  "added": "2026-12-09",
+  "author": "anistark",
+  "title": "Night Drive",
+  "description": "The view through a windscreen on a slow drive to Night City, in pixel art. The towers stay on the horizon, the stars turn overhead faster than ours do, and the country beside the road keeps changing: forest, jungle, farmland, hills, coast, desert, towns, with tunnels and caves on the way. Other cars pass, people walk the verge, and a cat's eyes shine in the headlamps. The road never comes round again.",
+  "ogTitle": "Night Drive | Night City",
+  "ogImage": "night-drive/assets/images/og.jpg",
+  "ogPath": "night-drive/",
+  "ogAlt": "Night Drive: a pixel-art view through a car windscreen at night, headlamps on an empty road that runs toward a lit skyline on the horizon under a sky full of stars",
+  "canvasLabel": "Animated pixel-art scene: the view from the driver's seat of a car at night. Headlamps light a two-lane road that runs toward the towers of a city on the horizon, under a sky full of stars that drift slowly across it. Trees, poles, houses and signs pass on both sides, other vehicles come the other way with their lamps on, and the dashboard, steering wheel and mirror frame the view",
+  "share": "A slow drive toward Night City under stars that turn too fast. The road never comes round again. Mine began at {seed}.",
+  "stats": [
+    [
+      "km",
+      "km driven."
+    ],
+    [
+      "met",
+      "met on the road."
+    ],
+    [
+      "events",
+      "events."
+    ]
+  ],
+  "footTail": ". Tap the scene to hide this",
+  "card": "A slow drive to Night City through a windscreen, in pixel art. The towers stay on the horizon, the stars turn overhead a little too fast, and forest, jungle, farmland, hill roads, coast, desert and small towns go by, with tunnels and caves on the way, other cars, people on the verge and now and then a cat or a deer in the headlamps."
+}

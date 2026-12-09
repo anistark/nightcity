@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges" role="img" aria-label="Night Drive">
+  <title>Night Drive</title>
+  <path fill="#070a1e" d="M0 0h16v7h-16z"/>
+  <path fill="#141a45" d="M0 5h16v2h-16z"/>
+  <path fill="#ffffff" d="M2 1h1v1h-1zM12 2h1v1h-1zM6 3h1v1h-1zM14 0h1v1h-1z"/>
+  <path fill="#aab8ff" d="M9 1h1v1h-1zM4 4h1v1h-1zM13 4h1v1h-1z"/>
+  <path fill="#0a0c20" d="M5 5h1v2h-1zM6 4h2v3h-2zM8 3h1v4h-1zM9 5h2v2h-2z"/>
+  <path fill="#ffcf7a" d="M6 5h1v1h-1zM8 4h1v1h-1zM10 6h1v1h-1z"/>
+  <path fill="#ff5ac8" d="M7 6h1v1h-1z"/>
+  <path fill="#243a2a" d="M0 7h16v6h-16z"/>
+  <path fill="#3a3a44" d="M7 7h2v1h-2zM6 8h4v1h-4zM5 9h6v1h-6zM4 10h8v1h-8zM3 11h10v1h-10zM2 12h12v1h-12z"/>
+  <path fill="#6a6a70" d="M6 9h4v1h-4zM5 10h6v1h-6zM4 11h8v1h-8zM3 12h10v1h-10z"/>
+  <path fill="#e0b446" d="M7 9h2v1h-2zM7 11h2v2h-2z"/>
+  <path fill="#15151c" d="M0 13h16v3h-16z"/>
+  <path fill="#30303c" d="M0 13h16v1h-16z"/>
+  <path fill="#ffaa46" d="M3 14h2v1h-2z"/>
+</svg>
