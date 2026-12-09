@@ -1891,7 +1891,7 @@ if(N.RM)while(!bubble||bubble.ending||bubble.ice<.72)update(1/60);
 preparingStill=false;
 addEventListener('resize',resize);resize();
 // The clock waits for the scene, so the night is there before anything happens in it.
-N.run({update:dt=>{if(sceneryAt)update(dt);},draw,step:1/60});
+N.run({update:dt=>{if(sceneryAt)update(dt);},draw,step:1/60,ready:()=>!!sceneryAt});
 if(N.DEBUG){window.SB={pause(){N.paused=true;},run(){N.paused=false;},step,draw,state,fire};
  window.render_game_to_text=()=>JSON.stringify(state());window.advanceTime=ms=>step(ms/1000);}
 })();

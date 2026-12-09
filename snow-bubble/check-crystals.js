@@ -21,8 +21,9 @@ function open({stamp='2026-11-01T04:00:00.000Z',search='?debug',reduced=false,wi
  // A clock that jumps forward each time it is read, so the land is built one small slice per draw.
  let clock=0;
  const box={URLSearchParams,Math,JSON,Date:class extends Date{constructor(...args){super(...(args.length?args:[stamp]))}},Float32Array,console,
-  location:{search},innerWidth:wide,innerHeight:high,performance:{now:()=>clock+=50},navigator:{},requestAnimationFrame(){},matchMedia:()=>({matches:reduced}),addEventListener(){},
-  document:{visibilityState:'visible',addEventListener(){},getElementById:canvas,createElement:canvas,documentElement:{hasAttribute:()=>false,classList:{add(){}}}}};
+  location:{search},innerWidth:wide,innerHeight:high,performance:{now:()=>clock+=50},navigator:{},requestAnimationFrame(){},matchMedia:()=>({matches:reduced}),addEventListener(){},setTimeout(){},setInterval(){},clearInterval(){},
+  // There is no loading screen here and no scripts waiting to be started.
+  document:{visibilityState:'visible',addEventListener(){},getElementById:id=>id==='loading'?null:canvas(),querySelectorAll:()=>[],createElement:canvas,documentElement:{hasAttribute:()=>false,classList:{add(){}}}}};
  box.window=box;vm.createContext(box);vm.runInContext(runtime,box);vm.runInContext(source,box);
  // The night comes first and the bubble after it, so most checks start from the moment it appears.
  const api=box.SB;if(!fresh&&!reduced)while(!api.state().bubble)api.step(.25);

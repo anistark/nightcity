@@ -3,6 +3,7 @@
    - one seeded generator: the moment the page opened, formatted YYYY-MM-DD HH:MM:SS.mmm, hashed with cyrb128 into sfc32
    - the frame loop, with reduced motion, ?speed, the low-quality embed mode and pause and play from a host page
    - the event log and counters, which scene-ui.js shows in the overlay
+   - the loading screen: it starts the scene's own scripts after the page has painted, and takes the screen down once the scene has drawn
    - a screen wake lock outside embeds */
 (()=>{
 'use strict';
@@ -51,6 +52,7 @@ function stats(o){Object.assign(counts,o);}
 let hostPaused=false;
 // o.update(dt) and o.draw() run the scene. o.step is a fixed substep in seconds, or 0 to pass each frame's time as it is.
 // o.ui() refreshes scene-only parts of the overlay. o.still: show one still frame for reduced motion (the default).
+// o.ready(), for a scene that is not whole after its first frame, says when it is, and the loading screen waits for it.
 function run(o){
   const advance=dt=>{if(o.step){for(let d=dt;d>1e-9;d-=o.step)o.update(Math.min(d,o.step));}else o.update(dt);};
   const refresh=()=>{if(o.ui)o.ui();NC.ui.refresh();};
@@ -61,6 +63,7 @@ function run(o){
     window.nightcity={step(dt){hostPaused=true;advance(dt);o.draw();}};
   }
   o.draw();refresh();
+  if(!o.ready||o.ready())loaded();else{const wait=setInterval(()=>{if(o.ready()){clearInterval(wait);loaded();}},100);}
   if(RM&&o.still!==false)return;
   let last=performance.now(),uiT=0,lastDraw=0;
   function frame(now){
@@ -76,6 +79,23 @@ function run(o){
   requestAnimationFrame(frame);
 }
 
+/* ---------- loading screen ---------- */
+// The scene layout puts a loading screen over the page. It comes down when a scene has drawn itself, and also if
+// a scene's script fails or takes far too long, so the page is never left covered.
+function loaded(){const el=document.getElementById('loading');if(!el||el.classList.contains('done'))return;el.classList.add('done');setTimeout(()=>el.remove(),800);}
+addEventListener('error',loaded);setTimeout(loaded,30000);
+// A scene does a lot of work before its first frame, and a browser may not paint the page until that is over.
+// So the layout marks the scene's script and the overlay's with data-src instead of src, and they are started here,
+// in order, after the page has painted once. The timer is for a tab opened in the background, where no frame comes.
+{
+  const later=[...document.querySelectorAll('script[data-src]')];
+  if(later.length){
+    let go=false;
+    const start=()=>{if(go)return;go=true;for(const p of later){const s=document.createElement('script');for(const k in p.dataset)if(k!=='src')s.dataset[k]=p.dataset[k];s.src=p.dataset.src;s.async=false;p.replaceWith(s);}};
+    requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(start)));setTimeout(start,600);
+  }
+}
+
 async function wake(){try{if('wakeLock'in navigator&&document.visibilityState==='visible')await navigator.wakeLock.request('screen');}catch(e){}}
 if(!EMBED){wake();document.addEventListener('visibilitychange',wake);}
 
@@ -83,5 +103,5 @@ if(!EMBED){wake();document.addEventListener('visibilitychange',wake);}
 // paused freezes a scene for ?debug tools, refresh() redraws the overlay once a scene is running.
 const NC=window.NightCity={RM,EMBED,LOWQ,SPEED,DEBUG:QS.has('debug'),seed:SEED_STR,
   sfc32,cyrb128,R,rr,ri,pick,chance,expo,gauss,shuffle,wpick,NT,noise,fbm,p2,fmtTime,
-  log,stats,entries,counts,logVersion:0,run,paused:false,refresh(){},ui:{tick(){},refresh(){}}};
+  log,stats,entries,counts,logVersion:0,run,loaded,paused:false,refresh(){},ui:{tick(){},refresh(){}}};
 })();

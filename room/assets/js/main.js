@@ -911,6 +911,7 @@ if(N.DEBUG)window.RM={WORLD,SCENE,stats,nextEv,LEV,LAMPS,fire,draw,BK,get door()
     night:{mood:+MOOD.toFixed(2),haze:+WORLD.haze.toFixed(2),bed:WORLD.bed.duvet,knit:WORLD.bed.knit,pillows:WORLD.bed.pillows,fg:WORLD.fg,sign:WORLD.sign.hue,rug:WORLD.rug,clock:WORLD.clock,phoneOnBed:WORLD.phone}})};
 N.log(`Rain falls past the windows of a loft high over Night City. The tubes on the ceiling are lit and nobody is home`);
 N.stats(stats);
-N.run({step:0,update,draw,ui:()=>N.stats(stats)});
+// The loading screen stays up until the full picture of the room is worked out, not just the coarse one.
+N.run({step:0,update,draw,ui:()=>N.stats(stats),ready:()=>!!(job&&job.q)});
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{layout();draw();},200);});
 })();

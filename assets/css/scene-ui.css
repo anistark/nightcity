@@ -52,3 +52,18 @@
 .embed-notes b{font-weight:400;color:var(--ink)}
 .embed-notes li{color:var(--dim);min-width:0}
 .embed-notes code{white-space:pre-wrap;word-break:break-all}
+/* The loading screen: up from the first paint until the scene has drawn itself. Its logo and words wait a moment
+   before they show, so a scene that is ready at once never flashes them. */
+.loading{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--night,#07081a);color:var(--dim,#9a9cb4);font-size:16px;line-height:1.5;letter-spacing:.12em;text-transform:uppercase;text-align:center;transition:opacity .5s,visibility 0s .5s}
+.loading.done{opacity:0;visibility:hidden;pointer-events:none}
+.loading>*{margin:0;animation:loading-in .4s .3s both}
+.loading img{width:64px;height:64px;image-rendering:crisp-edges;image-rendering:pixelated}
+.loading-name{color:var(--amber,#ffcf7a)}
+.loading-dots{display:inline-flex;gap:4px;margin-left:8px}
+.loading-dots i{width:4px;height:4px;background:currentColor;animation:loading-dot 1.2s steps(1) infinite}
+.loading-dots i:nth-child(2){animation-delay:.2s}
+.loading-dots i:nth-child(3){animation-delay:.4s}
+@keyframes loading-in{from{opacity:0}}
+@keyframes loading-dot{0%,60%{opacity:.25}20%,40%{opacity:1}}
+.embed .loading{display:none}
+@media(prefers-reduced-motion:reduce){.loading{transition:none}.loading>*,.loading-dots i{animation:none}}
