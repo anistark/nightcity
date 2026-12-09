@@ -14,6 +14,8 @@ button{font:16px var(--font);letter-spacing:.08em;text-transform:uppercase;backg
 button:hover{border-color:var(--amber);color:var(--amber)}button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}#logBtn.icon{padding:8px;line-height:0}
 .panel{pointer-events:auto;background:var(--panel);border:1px solid var(--edge);padding:12px 16px 16px;width:min(560px,100%);max-height:58vh;overflow:auto;font-size:16px}
 .stats,.foot{margin:0;color:var(--dim);overflow-wrap:anywhere}.stats{margin-bottom:12px}.stats b{color:var(--amber);font-weight:400;font-variant-numeric:tabular-nums}.panel ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.panel li{display:grid;grid-template-columns:auto 1fr;gap:12px}.panel li span{min-width:0}.panel time{color:var(--dim);font-variant-numeric:tabular-nums}.foot{margin-top:12px}
+/* The corners of the picture fall away into the dark, as they do through a windscreen at night. */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 78% 84% at 50% 44%,rgba(2,3,10,0) 46%,rgba(2,3,10,.18) 74%,rgba(2,3,10,.5) 100%)}
 [hidden]{display:none!important}.embed .hud{display:none}.embed #scene{cursor:default}
 @media(max-width:440px){.clock{display:none}}
 @media(prefers-reduced-motion:reduce){.hud{transition:none}}

@@ -33,7 +33,7 @@ The title and clock sit in the top-left corner.
 | `assets/images/og.jpg` | 1200x630 share preview |
 | `assets/images/card.gif`, `card-wide.gif` | Short clips for the landing page card, with a still of each as `.webp` |
 
-There are no libraries. Every pixel is worked out in code into a small canvas that the browser scales up with `image-rendering: pixelated`. A scene pixel is always a whole number of device pixels, and the scene aims for about 640 by 360 of them, drawn afresh sixty times a second. The only outside request is the Pixelspace font for the overlay. The seed, frame loop and embed mode come from `assets/js/nightcity.js` in the project root, and the overlay and its controls from the shared scene layout, `scene-ui.js` and `scene-ui.css`.
+There are no libraries. Every pixel is worked out in code into a small canvas that the browser scales up with `image-rendering: pixelated`. A scene pixel is always a whole number of device pixels, and the scene aims for about 720 by 405 of them, drawn afresh sixty times a second. The only outside request is the Pixelspace font for the overlay. The seed, frame loop and embed mode come from `assets/js/nightcity.js` in the project root, and the overlay and its controls from the shared scene layout, `scene-ui.js` and `scene-ui.css`.
 
 ## How it works
 
@@ -45,7 +45,7 @@ When the page opens, it hashes the current date and time down to the millisecond
 
 The road is two functions of the distance travelled: which way it points and how high it lies. Both are sums of smooth noise, so the road bends and climbs without ever following a stored path, and its direction always wanders back toward the city. Each frame the road ahead is sampled at 140 distances that grow by a constant ratio, out to a few kilometres, and laid out in real perspective from the driver's eye. Every row of the screen is then given the piece of ground it shows, nearest first, so a crest hides whatever lies behind it and the road drops out of sight over a hill.
 
-The ground is drawn pixel by pixel. Each pixel knows how far along the road and how far to the side it lies, in metres, so the lane markings, the grain of the asphalt, the gravel verge, furrows in a field and paving slabs in a town are all fixed to the ground and slide toward us at the right speed. The headlamps are a pool of light that is brightest a few metres out and widens as it fades. Light arrives in a few steps with dithered edges, and paint and reflectors throw more of it back than asphalt does.
+The ground is drawn pixel by pixel. Each pixel knows how far along the road and how far to the side it lies, in metres, so the lane markings, the grain of the asphalt, the gravel verge, furrows in a field and paving slabs in a town are all fixed to the ground and slide toward us at the right speed. The headlamps are a pool of light that is brightest a few metres out and widens as it fades. Light arrives in a few steps with dithered edges, and paint and reflectors throw more of it back than asphalt does. Studs set in the centre line and along both edges show only when the lamps reach them, as points of amber, red and white.
 
 ### Country that never comes round
 
@@ -65,11 +65,13 @@ The stars are 9,000 fixed points on a sphere, nearly half of them along one band
 
 Vehicles are boxes seen in perspective: cars, vans, lorries, buses, three-wheelers, motorbikes and bicycles. One coming the other way starts as a single point of light a kilometre off, becomes two, lights the road in front of it and washes over the dashboard as it passes, and we dip our lamps for it. Faster traffic comes up from behind, shows in the mirror and overtakes. When something slow is ahead in our lane, the car slows behind it, waits until the other lane is clear a long way down, pulls out, passes and moves back.
 
-People walk the verge alone or in twos, joggers wear a strip that throws the light back, and some just stand with a phone. Dogs trot along the edge, cats sit and watch with shining eyes, and in forest and farmland a deer may stand at the roadside. Any of them may decide to cross while we are still far off, and the car eases off until the road is clear.
+The road is nearly empty of people. Once in a long while someone walks the verge or stands with a phone, mostly in a town, and a cyclist is rarer still. Dogs trot along the edge, cats sit and watch with shining eyes, and in forest and farmland a deer may stand at the roadside. Any of them may decide to cross while we are still far off, and the car eases off until the road is clear.
 
 ### The car
 
-The dashboard, pillars, roof and mirror are painted once. Drawn over them each frame are the steering wheel, which turns with the road and carries the maker's badge on its hub, an A in a ring, two dials, and whatever hangs from the mirror, which swings with the bends and the bumps. The car rides its springs a little all the time.
+The dashboard, pillars, roof and the mirror's frame are painted once, in eight shades of the car's trim. The dashboard has a padded top that catches the colour of the sky, a shadow under its lip, a thin strip of coloured light along its face, round air vents and a glovebox. Drawn over it each frame are two dials with lit ticks and the speed in numerals between them, the steering wheel, which turns with the road and carries the maker's badge on its hub, an A in a ring, and whatever hangs from the mirror, which swings with the bends and the bumps. Passing lamps and oncoming lights wash over the padded top, and the screen in the middle lights the panel round it and shows faintly in the glass above. The car rides its springs a little all the time.
+
+The mirror shows what is behind, worked out from the same road as the view ahead: the lane lines running away, the road reddened just behind by our own tail lamps, the trees, poles and buildings we have passed as dark shapes against the sky, street lamps receding with their pools of light, the lamps of whoever follows us, the red lamps of whoever has just gone by, and a tunnel's lamps or the hill it came out of. It is seen through the back window, past two headrests.
 
 The middle of the dashboard is different in every car. It may hold a screen that draws the road ahead as a line with the city as a dot, a radio with a dial, a needle and bars that move with the music, a screen of app tiles with a song playing, a tape deck with turning reels, or nothing at all. Under it are up to three knobs, a row of switches and sometimes a hazard button, and some cars have a small clock that shows the real time. Up to three things are left on top of the dashboard: a rubber duck, a plant, a paper cup that still steams, a dog whose head nods with the road, a lucky cat with a waving paw, a stack of tapes, sunglasses, a box of tissues, a toy car or a snow globe.
 
@@ -81,10 +83,8 @@ Each kind of event has its own timer, with exponentially distributed gaps, so th
 |---|---|
 | A window in the city goes on or off | ~2.5 s |
 | A vehicle comes the other way | ~16 s |
-| Someone on foot at the roadside | ~45 s |
 | A jolt in the road | ~70 s |
 | A shooting star | ~80 s |
-| A cyclist | ~100 s |
 | Someone overtakes us | ~120 s |
 | A gust blows leaves or grit across the road | ~130 s |
 | Something slow ahead, which we pass | ~150 s |
@@ -96,7 +96,9 @@ Each kind of event has its own timer, with exponentially distributed gaps, so th
 | A satellite | ~240 s |
 | The radio changes station, or the next song comes on | ~260 s |
 | A deer | ~260 s |
+| Someone on foot at the roadside, mostly in a town | ~300 s |
 | Searchlights over the city | ~330 s |
+| A cyclist | ~520 s |
 
 You can tune these in `assets/js/main.js`: the `SCHED` table holds the average gap (`m`) and the first appearance (`f`) for each event, and `STRIPS` holds what stands beside the road in each kind of country.
 

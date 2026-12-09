@@ -106,7 +106,7 @@ let wins=[],beacons=[],neons=[],HAZE=[20,22,50],HORZ=[30,30,70];
 function layout(){
   // A scene pixel is a whole number of device pixels, so it stays sharp on any screen.
   const dpr=window.devicePixelRatio||1;
-  const want=Math.max(1.5,Math.min(innerWidth/640,innerHeight/360))*(N.LOWQ?1.5:1);
+  const want=Math.max(1.5,Math.min(innerWidth/720,innerHeight/405))*(N.LOWQ?1.5:1);
   S=Math.max(1,Math.round(want*dpr))/dpr;
   if(N.DEBUG&&QS.has('px'))S=Math.max(.25,parseFloat(QS.get('px'))||1);
   W=Math.max(32,Math.ceil(innerWidth/S));H=Math.max(32,Math.ceil(innerHeight/S));
@@ -132,7 +132,7 @@ function skyCol(az,alt){
     r=lerp(r,SK.g1[0],k1);g=lerp(g,SK.g1[1],k1);b=lerp(b,SK.g1[2],k1);
   }
   // The city lights the air above it.
-  const dm=Math.exp(-((az/.5)**2)-((alt/.2)**2))*.4+Math.exp(-((az/.26)**2)-((alt/.06)**2))*.34;
+  const dm=Math.exp(-((az/.55)**2)-((alt/.24)**2))*.46+Math.exp(-((az/.26)**2)-((alt/.06)**2))*.4;
   SC[0]=r+DOME[0]*dm;SC[1]=g+DOME[1]*dm;SC[2]=b+DOME[2]*dm;
 }
 // Each channel is rounded to a few steps through an ordered dither, which is what gives the sky its bands.
@@ -429,7 +429,7 @@ const quad=(x0,y0,x1,y1,x2,y2,x3,y3,c)=>{tri(x0,y0,x1,y1,x2,y2,c);tri(x0,y0,x2,y
 // distance from the road's edge, how far off it is drawn]. Sides: 0 both, 1 ours, -1 the other, 2 the zone's own side, -2 its other.
 // Whether a thing stands at a place is a hash of the place, so the same road is there if we look again and none of it is kept.
 const STRIPS={
-  all:[['post',50,1,0,.9,.9,240],['sign',430,.55,1,2,2,420]],
+  all:[['stud',12,1,0,-.27,-.27,130],['stud',12,1,1,-RW,-RW,130],['post',50,1,0,.9,.9,240],['sign',430,.55,1,2,2,420]],
   plain:[['tree',36,.32,0,5,42,900],['bush',15,.35,0,2.5,30,260],['pole',46,1,2,5.5,5.5,800],['fence',6,1,-2,4,4,200],['barn',430,.55,0,18,60,1500],['pylon',340,.8,-2,60,150,2600]],
   forest:[['pine',6.5,.93,0,3.2,7,650],['pine',7.5,.9,0,8,16,560],['pine',9,.85,0,16,36,480],['bush',9,.4,0,2.2,4,180]],
   desert:[['bush',9,.5,0,2.5,40,260],['rock',24,.42,0,3,46,400],['cactus',40,.5,0,4,40,480],['pole',52,1,2,6,6,800],['board',560,.7,0,6,9,1300]],
@@ -444,7 +444,7 @@ const STRIPS={
   works:[['lamp',52,1,2,1.9,1.9,1800],['shed',66,.75,0,10,26,1500],['fence',6,1,0,4.5,4.5,200],['pylon',250,.9,-2,40,120,2600],['tank',160,.5,0,14,40,1200],['stack',480,.6,0,40,130,3200],['board',480,.5,0,6,10,1500]],
 };
 {let id=100;for(const k in STRIPS)for(const st of STRIPS[k])st.id=id+=7;}
-const REGULAR={post:1,pole:1,fence:1,rail:1,lamp:1,pylon:1,bank:1},LONG={house:14,shop:20,shed:34,barn:18,parked:6,stop:6,fence:6,rail:4,bank:5};
+const REGULAR={stud:1,post:1,pole:1,fence:1,rail:1,lamp:1,pylon:1,bank:1},LONG={house:14,shop:20,shed:34,barn:18,parked:6,stop:6,fence:6,rail:4,bank:5};
 const OB=[],ORD=new Int32Array(4096);let nob=0;
 function ob(d,fn,a,b,c,e){if(nob>=4096)return;let o=OB[nob];if(!o)o=OB[nob]={d:0,fn:null,a:0,b:0,c:0,e:0};nob++;o.d=d;o.fn=fn;o.a=a;o.b=b;o.c=c;o.e=e;}
 const lampCol=z=>z.v<.5?[1.5,.95,.42]:z.v<.8?[1.1,1.25,1.45]:[1.5,.75,1.1];
@@ -500,6 +500,8 @@ const bankH=s=>1.6+5.5*n1(s/37,310);
 let BL=0,BR=0,BH=0,BK=0;
 function boreShape(s,cave){if(!cave){BL=-(RW+1.3);BR=RW+1.3;BH=5.7;BK=3.7;return;}const id=Math.round(s/TS);BL=-(RW+.9+2.6*n1(s/11,301)+1.3*hash(id,1,304));BR=RW+.9+2.6*n1(s/13,302)+1.3*hash(id,2,304);BH=4.5+3*n1(s/17,303)+1.2*hash(id,3,304);BK=BH*(.45+.25*hash(id,4,304));}
 const DRAW={
+  // A stud set in the road: nothing until our lamps reach it, then a point of light.
+  stud(o){proj(o.d);CL=PC;lightAt(o.d,o.a,5);const hl=LR-AMB[0];if(hl<.3)return;const x=X(o.a);rect(x-.5,PY-1,x+.5,PY,ec(Math.abs(o.a)<.1?[255,204,96]:o.a*WORLD.side>0?[255,76,56]:[236,240,255],Math.min(1,hl*.45)));},
   post(o){proj(o.d);CL=PC;lightAt(o.d,o.a,1);const x=X(o.a),w=Math.max(.5,.05*PS);rect(x-w,Y(1),x+w,PY,lc([150,150,156]));
     lightAt(o.d,o.a,4);rect(x-w,Y(.9),x+w,Y(.72),lc(o.c===WORLD.side?[240,120,50]:[230,230,236]));},
   pole(o){proj(o.d);CL=PC;lightAt(o.d,o.a);const x=X(o.a),w=Math.max(.5,.13*PS),c=lc([72,58,46]),ty=Y(8.2),ay=Y(7.5),ax=1.1*PS,wy=Y(7.6);
@@ -752,7 +754,7 @@ const stats={km:'0.0',met:0,events:0};
 let warming=false,dist=0;
 function log(text){if(warming)return;stats.events++;N.log(text);}
 // Each kind of thing has its own clock, with gaps drawn from an exponential, so they bunch and thin out by themselves.
-const SCHED={car:{m:16,f:5},pass:{m:120,f:50},slow:{m:150,f:60},cycle:{m:100,f:30},walker:{m:45,f:12},dog:{m:150,f:50},cat:{m:210,f:70},deer:{m:260,f:90},
+const SCHED={car:{m:16,f:5},pass:{m:120,f:50},slow:{m:150,f:60},cycle:{m:520,f:200},walker:{m:300,f:90},dog:{m:150,f:50},cat:{m:210,f:70},deer:{m:260,f:90},
   window:{m:2.5,f:1},meteor:{m:80,f:25},plane:{m:170,f:60},sat:{m:240,f:100},beam:{m:330,f:120},flies:{m:200,f:80},leaves:{m:130,f:45},moths:{m:160,f:50},jolt:{m:70,f:25},tune:{m:260,f:90}};
 const nextEv={};for(const k in SCHED)nextEv[k]=expo(SCHED[k].f);
 const meteors=[],planes=[];let beams=null,laneTo=WORLD.side*1.8,passing=null,caution=0,lastZone='';
@@ -784,8 +786,8 @@ function fire(k){
     case'cycle':{const on=chance(.7);mk('cycle',pos+rr(350,600),(on?sd_:-sd_)*(RW-.55),(on?1:-1)*rr(3,5),{vest:chance(.4)});break;}
     case'walker':{
       // People keep to the edge of the road, alone or in twos, and some only stand there.
-      const s0=pos+rr(280,560),side=chance(.5)?1:-1,n=wpick([[1,5],[2,2],[3,.6]]),v=chance(.12)?0:(chance(.5)?1:-1)*(chance(.15)?rr(2.6,3.4):rr(1.1,1.6)),town=z==='town';
-      if(!town&&chance(.45))break;
+      const s0=pos+rr(280,560),side=chance(.5)?1:-1,n=wpick([[1,6],[2,1]]),v=chance(.12)?0:(chance(.5)?1:-1)*(chance(.15)?rr(2.6,3.4):rr(1.1,1.6)),town=z==='town';
+      if(!town&&chance(.7))break;
       if(boreAt(s0))break;
       for(let i=0;i<n;i++)mk('person',s0+i*rr(.5,1.1),side*(RW+rr(.5,1.4)+i*.5),v,{vest:Math.abs(v)>2&&chance(.6),phone:v===0&&chance(.6)});break;
     }
@@ -864,42 +866,67 @@ const ZLOG={jungle:'Jungle closes over the road',hills:'The road climbs into hil
 /* ---------- the inside of the car ---------- */
 // The dashboard, pillars, roof and mirror are painted once. The wheel, the dials, the screen and whatever hangs
 // from the mirror are drawn over them each frame.
-let dashY,MIR=null,SCR=null,WH=null,CLK=null;
+let dashY,MIR=null,SCR=null,WH=null,CLK=null,GCL=null,mb=null,REAR=null;
 function paintCabin(){
   cab=new Uint32Array(W*H);target(cab,W,H);
-  const ds=-WORLD.side,tr=WORLD.car.trim,c0=pack(tr[0],tr[1],tr[2]),cD=pack(tr[0]*.5,tr[1]*.5,tr[2]*.5),cE=pack(tr[0]*1.8+12,tr[1]*1.8+12,tr[2]*1.8+16),tall=H>W;
-  const base=H*(tall?.8:.775),xw=Math.round(cx+ds*W*(tall?.2:.25)),lit=[];
-  // The top of the dashboard is a narrow band that takes a little of the sky's colour, with the darker face below it.
-  const band=Math.max(3,Math.round(H*.022)),seam=band+Math.round(H*.06),sk=[tr[0]*1.2+HORZ[0]*.2,tr[1]*1.2+HORZ[1]*.2,tr[2]*1.2+HORZ[2]*.24],cT=pack(sk[0],sk[1],sk[2]),cT2=pack(sk[0]*.78,sk[1]*.78,sk[2]*.78);
+  const ds=-WORLD.side,tr=WORLD.car.trim,G=WORLD.car.glow,tall=H>W;
+  // Eight shades of the trim, from deep shadow to where the sky lights it, with a dither between neighbours.
+  const TN=[.34,.54,.76,1,1.28,1.6,2,2.5].map(v=>{const k=Math.max(0,v-.8)*.16;return pack(tr[0]*v+HORZ[0]*k,tr[1]*v+HORZ[1]*k,tr[2]*v+HORZ[2]*k*1.2);});
+  const sh=(v,x,y)=>{const f=clamp(v,0,.999)*7,i=f|0;return TN[i+(f-i>B4[(y&3)<<2|(x&3)]?1:0)];};
+  const gl=k=>pack(G[0]*k,G[1]*k,G[2]*k),ink=pack(6,7,11);
+  const base=H*(tall?.8:.775),xw=Math.round(cx+ds*W*(tall?.2:.25)),r=Math.round(tall?W*.3:Math.min(W*.16,H*.25)),lit=[];
+  WH={x:xw,y:H-Math.round(r*.36),r};
+  // The dashboard has a padded top that catches the sky, a shadow under its lip, a thin strip of coloured light
+  // along the face, and a face that darkens toward the floor.
+  const band=Math.max(4,Math.round(H*.03)),strip=band+3;
   dashY=new Int16Array(W);let ymax=0;
   for(let x=0;x<W;x++){
-    // The top of the dashboard rises in a hump over the dials and turns up toward the pillars.
-    const u=(x-cx)/W,y=clamp(Math.round(base-H*.04*Math.exp(-(((x-xw)/(W*.15))**2))-H*.035*(2*u)*(2*u)),0,H-1);
+    // It rises in a hood over the dials and turns up toward the pillars.
+    const u=(x-cx)/W,q=(x-xw)/(r*1.05),y=clamp(Math.round(base-H*.05*Math.exp(-q*q*q*q)-H*.035*(2*u)*(2*u)),0,H-1);
     dashY[x]=y;if(y>ymax)ymax=y;
-    for(let yy=y;yy<H;yy++){const j=yy-y,k=j/(H-y+1),dz=B4[(yy&3)<<2|(x&3)];cab[yy*W+x]=j===0?cE:j<band?(j+dz*2<band*.55?cT:cT2):j===seam?cD:k+(dz-.5)*.22>.34?cD:c0;}
-    if(y<H-2)lit.push(y*W+x,(y+1)*W+x);
+    for(let yy=y;yy<H;yy++){
+      const j=yy-y,i=yy*W+x;let c;
+      if(j===0)c=TN[6];
+      else if(j<band){c=sh(.78-.3*j/band,x,yy);lit.push(i);}
+      else if(j<band+2)c=TN[0];
+      else if(j===strip)c=gl(.6);
+      else if(j<strip+4)c=B4[(yy&3)<<2|(x&3)]<.62-(j-strip)*.17?gl(.2):sh(.5,x,yy);
+      else c=sh(.6-.34*(j-band)/(H-y-band+1)-.1*Math.abs(u),x,yy);
+      cab[i]=c;
+    }
+    lit.push(y*W+x);
   }
   cabLit=Int32Array.from(lit);yBot=Math.min(H,ymax+1);
-  // The pillar on our side is the nearer and the wider one.
-  quad(cx+ds*W*.4,-1,cx+ds*W*1.2,-1,cx+ds*W*1.2,base,cx+ds*W*.53,base,cD);line(cx+ds*W*.4,0,cx+ds*W*.53,base,c0);
-  quad(cx-ds*W*.46,-1,cx-ds*W*1.2,-1,cx-ds*W*1.2,base,cx-ds*W*.62,base,cD);
-  for(let x=0;x<W;x++){const u=(x-cx)/W,h=Math.round(H*(.026+.04*(2*u)*(2*u)));for(let y=0;y<h;y++)cab[y*W+x]=y===h-1?c0:cD;}
-  const mw=Math.round(Math.max(26,W*.115)),mh=Math.round(Math.max(8,mw*.3)),mx0=Math.round(cx-ds*W*.12-mw/2),my0=Math.round(H*.075);
-  rect(mx0+mw/2-1,0,mx0+mw/2+1,my0,cD);rect(mx0-1,my0-1,mx0+mw+1,my0+mh+1,c0);MIR={x:mx0,y:my0,w:mw,h:mh};
-  // The middle of the dashboard: a screen or a radio or a tape deck, or none, with knobs and switches under it.
+  const dY=x=>dashY[clamp(Math.round(x),0,W-1)];
+  // The dials sit in a dark panel under the hood.
+  const gy=WH.y-Math.round(r*.56);GCL={x:xw,y:gy,r:Math.max(5,Math.round(r*.25))};
+  disc(xw,gy-1,r*.9,r*.37,TN[4]);disc(xw,gy,r*.88,r*.36,ink);
+  // The middle of the dashboard: a screen or a radio or a tape deck, or none, set in a panel with knobs and switches under it.
   SCR=null;CLK=null;
-  const unit=WORLD.car.unit,ucx=Math.round(cx-ds*W*.07),uy=dashY[clamp(ucx,0,W-1)]+Math.round(H*.03);
-  if(unit!=='none'){const sw=Math.round(Math.max(34,W*(unit==='apps'?.14:.125))),sh=Math.round(sw*(unit==='radio'||unit==='tape'?.46:.6)),sx=Math.round(ucx-sw/2);rect(sx-2,uy-2,sx+sw+2,uy+sh+2,cD);SCR={x:sx,y:uy,w:sw,h:sh};}
-  {const ky=(SCR?SCR.y+SCR.h:uy)+Math.round(5*U)+4,kr=Math.max(2,Math.round(2.4*U)),n=WORLD.car.knobs;
-    for(let j=0;j<n;j++){const kx=ucx+(j-(n-1)/2)*kr*4;disc(kx,ky+kr,kr,kr,cD);rect(kx-.5,ky,kx+.5,ky+kr,cE);}
-    if(WORLD.car.hazard){const hx=ucx+(n+1)*kr*2+kr;tri(hx-kr,ky+kr*1.8,hx+kr,ky+kr*1.8,hx,ky+.2*kr,pack(150,34,34));}}
-  if(WORLD.car.clock){const qx=Math.round(cx-ds*W*.3),qy=dashY[clamp(qx,0,W-1)]+band+Math.max(3,Math.round(H*.012));rect(qx-2,qy-2,qx+19,qy+7,cD);CLK={x:qx,y:qy};}
-  const r=Math.round(tall?W*.3:Math.min(W*.16,H*.25));WH={x:xw,y:H-Math.round(r*.36),r};
-  // The glovebox on the far side, and a row of switches under the screen.
-  {const g0=Math.round(cx-ds*W*.2),g1=Math.round(cx-ds*W*.44),gy=dashY[clamp(g0,0,W-1)]+seam+Math.round(H*.03);rect(Math.min(g0,g1),gy,Math.max(g0,g1),gy+1,cD);rect(g0-.5,gy,g0+.5,H,cD);rect(g1-.5,gy,g1+.5,H,cD);}
-  if(SCR){const G=WORLD.car.glow;for(let j=0;j<6;j++)rect(SCR.x+2+j*(SCR.w-4)/6,SCR.y+SCR.h+4,SCR.x+2+j*(SCR.w-4)/6+2,SCR.y+SCR.h+5,pack(G[0]*(j===2?1:.35),G[1]*(j===2?1:.35),G[2]*(j===2?1:.35)));}
-  // Air vents, as two rows of slats.
-  for(const k of[-.3,.32]){const vx=Math.round(cx+k*W-(k<0?0:0)),vy=dashY[clamp(vx,0,W-1)]+Math.round(H*.035);if(Math.abs(vx-xw)>r)for(let j=0;j<3;j++)rect(vx-W*.03,vy+j*3,vx+W*.03,vy+j*3+1,cD);}
+  const unit=WORLD.car.unit,sw=Math.round(Math.max(40,W*(unit==='apps'?.17:.15))),sh_=Math.round(sw*(unit==='radio'||unit==='tape'?.44:.58)),ucx=Math.round(cx-ds*W*.08),uy=dY(ucx)+strip+Math.round(H*.024),pd=Math.round(4*U),sx=Math.round(ucx-sw/2);
+  rect(sx-pd,uy-pd,sx+sw+pd,H,TN[1]);rect(sx-pd,uy-pd,sx+sw+pd,uy-pd+1,TN[4]);rect(sx-pd,uy-pd,sx-pd+1,H,TN[3]);rect(sx+sw+pd-1,uy-pd,sx+sw+pd,H,TN[0]);
+  if(unit!=='none'){rect(sx-1,uy-1,sx+sw+1,uy+sh_+1,ink);SCR={x:sx,y:uy,w:sw,h:sh_};}
+  else for(let j=0;j<4;j++)rect(sx+2,uy+2+j*4,sx+sw-2,uy+3+j*4,TN[0]);
+  {const y0=(SCR?uy+sh_:uy+16)+3,kr=Math.max(2,Math.round(2.6*U)),ky=y0+4,n=WORLD.car.knobs;
+    for(let j=0;j<7;j++)rect(sx+2+j*(sw-4)/7,y0,sx+4+j*(sw-4)/7,y0+1,gl(j===2?1:.3));
+    for(let j=0;j<n;j++){const kx=ucx+(j-(n-1)/2)*kr*4;disc(kx,ky+kr,kr+1,kr+1,TN[4]);disc(kx,ky+kr,kr,kr,TN[0]);rect(kx-.5,ky,kx+.5,ky+kr,gl(.8));}
+    if(WORLD.car.hazard){const hx=ucx+(n+1)*kr*2+kr;tri(hx-kr,ky+kr*1.8,hx+kr,ky+kr*1.8,hx,ky+.2*kr,pack(170,36,36));}}
+  // Round air vents, each with three slats.
+  for(const vx of[sx-pd-12*U,sx+sw+pd+12*U,cx-ds*W*.455]){if(Math.abs(vx-xw)<r+9*U)continue;const vr=Math.max(5,8*U),vy=dY(vx)+strip+Math.round(H*.022)+vr;
+    disc(vx,vy,vr,vr,TN[5]);disc(vx,vy,vr-1,vr-1,ink);for(const o of[-.38,0,.38])rect(vx-vr*Math.sqrt(1-o*o)+1.5,vy+o*vr,vx+vr*Math.sqrt(1-o*o)-1.5,vy+o*vr+1,TN[2]);}
+  // The glovebox on the far side, with a handle, and sometimes a clock above it.
+  {const g0=Math.round(cx-ds*W*.2),g1=Math.round(cx-ds*W*.41),a=Math.min(g0,g1),b=Math.max(g0,g1),gy0=dY(a)+strip+Math.round(H*.085);
+    rect(a,gy0,b,gy0+1,TN[0]);rect(a,gy0+1,b,gy0+2,TN[4]);rect(a,gy0,a+1,H,TN[0]);rect(b-1,gy0,b,H,TN[0]);rect(a+(b-a)*.4,gy0+H*.03,a+(b-a)*.6,gy0+H*.03+2,TN[5]);
+    if(WORLD.car.clock){const qx=Math.round((a+b)/2-9),qy=dY(qx)+strip+Math.max(7,Math.round(H*.022));rect(qx-3,qy-3,qx+20,qy+8,ink);rect(qx-3,qy-3,qx+20,qy-2,TN[3]);CLK={x:qx,y:qy};}}
+  // The pillar on our side is the nearer and the wider one. Then the roof.
+  quad(cx+ds*W*.4,-1,cx+ds*W*1.2,-1,cx+ds*W*1.2,base,cx+ds*W*.53,base,TN[0]);line(cx+ds*W*.4,0,cx+ds*W*.53,base,TN[3]);
+  quad(cx-ds*W*.46,-1,cx-ds*W*1.2,-1,cx-ds*W*1.2,base,cx-ds*W*.62,base,TN[0]);
+  for(let x=0;x<W;x++){const u=(x-cx)/W,h=Math.round(H*(.026+.04*(2*u)*(2*u)));for(let y=0;y<h;y++)cab[y*W+x]=y===h-1?TN[3]:TN[0];}
+  // The mirror, on a short stem. What it shows is drawn into a small picture of its own each frame.
+  const mw=Math.round(Math.max(48,W*.2)),mh=Math.round(mw*.27),mx0=Math.round(cx-ds*W*.1-mw/2),my0=Math.round(H*.07);
+  rect(mx0+mw/2-1.5,0,mx0+mw/2+1.5,my0,TN[1]);rect(mx0-2,my0-2,mx0+mw+2,my0+mh+2,TN[1]);rect(mx0-2,my0-2,mx0+mw+2,my0-1,TN[4]);
+  MIR={x:mx0,y:my0,w:mw,h:mh};mb=new Uint32Array(mw*mh);
+  skyCol(Math.PI,.5);const up=[SC[0],SC[1],SC[2]];skyCol(Math.PI,.03);REAR=[up,[SC[0],SC[1],SC[2]]];
 }
 function ring(x0,y0,r,a0,a1,c){for(let a=a0;a<=a1;a+=.9/r){const x=Math.round(x0+Math.cos(a)*r),y=Math.round(y0+Math.sin(a)*r);if(x>=0&&x<W&&y>=0&&y<H)fb[y*W+x]=c;}}
 // Small numerals, three pixels wide, for the clock and the radio.
@@ -970,6 +997,86 @@ const ITEM={
     for(let j=0;j<5;j++){const k=(t*.12+j/5+bump*.02)%1,xi=Math.round(x+Math.sin(j*2.4+t*.4)*2*q),yi=Math.round(y-7*q+((k+1)%1)*4.6*q);if(xi>=0&&xi<W&&yi>=0&&yi<H)addPx(yi*W+xi,70,70,76);}},
 };
 function drawItems(){for(const it of WORLD.car.items){const x=clamp(Math.round(cx+it.u*W),6,W-7),fn=ITEM[it.kind];if(fn)fn(x,dashY[x]+1,Math.max(1.4,U*3),it);}}
+/* ---------- the mirror ---------- */
+// The mirror shows the road we have come along: its lines running away, what stood beside it, the lamps we passed
+// and whoever is behind us, through the back window. It is a small picture of its own, worked out from the same road.
+// Each kind of thing is a height in metres and a shape: 0 a lamp, 1 a round crown, 2 a pine, 3 a pole, 4 a building, 5 a lit front.
+const MKIND={lamp:[8.6,0],tree:[8,1],pine:[12,2],jtree:[13,1],palm:[9,1],pole:[8,3],cactus:[3.5,3],house:[4.6,4],barn:[7,4],shop:[4.2,5],shed:[9,4],board:[9,5],tank:[8,4],rock:[1.2,1],bush:[1.1,1]};
+const GCOL=[[38,60,36],[126,106,76],[30,40,28],[44,62,34],[80,80,84],[80,78,82],[20,28,50],[24,48,28]];
+const MLX=new Float32Array(50),MQ=[];
+const lxAt=b=>{const f=b/5,i=Math.min(48,f|0);return MLX[i]+(MLX[i+1]-MLX[i])*(f-i);};
+function mglow(x,y,rad,c,k){
+  const w=MIR.w,h=MIR.h;
+  for(let yy=Math.max(0,Math.floor(y-rad));yy<=Math.min(h-1,Math.ceil(y+rad));yy++)for(let xx=Math.max(0,Math.floor(x-rad));xx<=Math.min(w-1,Math.ceil(x+rad));xx++){
+    const d=Math.hypot(xx-x,yy-y)/rad;if(d>=1)continue;const v=k*(1-d)*(1-d),i=yy*w+xx,p=mb[i];mb[i]=pack((p&255)+c[0]*v,(p>>8&255)+c[1]*v,(p>>16&255)+c[2]*v);
+  }
+}
+function drawMirror(){
+  const m=MIR,w=m.w,h=m.h,mc=w/2,fm=w*1.15,B0=2.4,hz=Math.round(h*.4),inb=!!under,yaw0=theta(pos),e0=elev(pos),up=REAR[0],lo=REAR[1];
+  target(mb,w,h);
+  // Where the road's centre lies at each distance behind us.
+  MLX[0]=0;for(let i=1;i<50;i++)MLX[i]=MLX[i-1]-Math.sin(theta(pos-i*5+2.5)-yaw0)*5;
+  for(let y=0;y<hz;y++){const k=1-y/hz;mb.fill(inb?pack(16,14,13):pack(lerp(lo[0],up[0],k),lerp(lo[1],up[1],k),lerp(lo[2],up[2],k)),y*w,y*w+w);}
+  if(!inb)for(let j=0;j<16;j++){const sx=Math.floor(hash(j,1,501)*w),sy=Math.floor(hash(j,2,501)*hz*.8);if(noise(t*.8+j*7)>.35)mb[sy*w+sx]=pack(168,174,200);}
+  for(let y=hz;y<h;y++){
+    const b=fm*CAMH/(y-hz+.6)-B0;if(b<.4||b>240){mb.fill(b<.4?pack(4,4,6):pack(lo[0]*.3,lo[1]*.3,lo[2]*.34),y*w,y*w+w);continue;}
+    const k=fm/(b+B0),ws=pos-b,z=zone(Math.floor(ws/ZLEN)),bore=z.b1&&ws>z.b0&&ws<z.b1,lx=lxAt(b),tail=Math.max(0,1-b/9),dash=((ws%12)+12)%12<4.2,cw=Math.max(.09,.55/k);
+    for(let x=0;x<w;x++){
+      const lat=(x-mc)/k-lx+carLat,a=lat<0?-lat:lat;let r,g,bl;
+      if(a<RW){r=g=50;bl=58;if(a>RW-.2-Math.max(.14,.8/k)&&a<RW-.2||a<cw&&dash){r=g=150;bl=154;}}
+      else if(bore){r=g=bl=26;}
+      else{const gt=lat<0?z.gl:z.gr;if(gt===6&&a>RW+3.7){mb[y*w+x]=pack(lo[0]*.5+2,lo[1]*.5+4,lo[2]*.56+8);continue;}const c=GCOL[gt];r=c[0];g=c[1];bl=c[2];}
+      // Our own tail lamps redden the road just behind.
+      mb[y*w+x]=pack(r*AMB[0]*1.15+(a<RW+1?70:16)*tail,g*AMB[1]*1.15+6*tail,bl*AMB[2]*1.15+5*tail);
+    }
+  }
+  // What stood beside the road, found the same way as for the windscreen, then whoever is on the road.
+  let n=0;
+  const push=(b,lat,kind,hh,c)=>{let o=MQ[n];if(!o)o=MQ[n]={b:0,lat:0,kind:0,h:0,c:null};n++;o.b=b;o.lat=lat;o.kind=kind;o.h=hh;o.c=c;};
+  for(let zc=Math.floor((pos-260)/ZLEN),z1=Math.floor((pos+300)/ZLEN);zc<=z1;zc++){
+    const z=zone(zc),zs=zc*ZLEN,ze=zs+ZLEN;
+    for(const st of STRIPS[z.name]){
+      const mk_=MKIND[st[0]];if(!mk_)continue;const sp=st[1],reg=REGULAR[st[0]],sc=st[3];
+      for(let c=Math.max(Math.ceil(zs/sp),Math.floor((pos-232)/sp)-1);c*sp<Math.min(ze,pos+sp);c++)for(let sd2=-1;sd2<=1;sd2+=2){
+        if(sc===1&&sd2!==WORLD.side||sc===-1&&sd2===WORLD.side||sc===2&&sd2!==z.ws||sc===-2&&sd2===z.ws)continue;
+        if(hash(c,sd2,st.id)>st[2]*(reg?1:z.den))continue;
+        const sa=c*sp+(reg?(st[0]==='lamp'&&sd2>0?sp*.5:0):(hash(c,sd2,st.id+1)-.5)*.8*sp),b=pos-sa;if(b<1.5||b>230)continue;
+        if(z.b1&&sa>z.b0-4&&sa<z.b1+4)continue;
+        const hh=hash(c,sd2,st.id+3);
+        push(b,sd2*(RW+st[4]+(st[5]-st[4])*hash(c,sd2,st.id+2)),mk_[1],mk_[0]*(.7+.6*hh),st[0]==='lamp'?(hh>.07?lampRGB(z):null):hh);
+      }
+    }
+    // A tunnel behind us: its lamps while we are in it, the way we came in, and the hill once we are out.
+    if(z.b1){
+      if(under===z){for(let sx=Math.floor(pos/25)*25;sx>z.b0&&pos-sx<230;sx-=25)if(pos-sx>1.5&&z.name==='tunnel')for(const q of[-1,1])push(pos-sx,q*(RW+.4),7,4.7,null);if(pos-z.b0<230)push(pos-z.b0,0,8,0,z);}
+      else if(pos-z.b1>1&&pos-z.b1<230)push(pos-z.b1,0,6,0,z);
+    }
+  }
+  for(const v of movers){const b=pos-v.s;if(b>1.5&&b<230)push(b,v.lat,v.kind==='veh'||v.kind==='moto'?(v.v>0?9:10):11,0,v);}
+  const list=MQ.slice(0,n).sort((p,q)=>q.b-p.b),sil=pack(lo[0]*.2+3,lo[1]*.2+3,lo[2]*.22+5);
+  for(const o of list){
+    const k=fm/(o.b+B0),x=mc+(lxAt(o.b)+o.lat-carLat)*k,y=hz+(CAMH-(elev(pos-o.b)-e0))*k,top=y-o.h*k;
+    switch(o.kind){
+      case 0:rect(x-.5,top,x+.5,y,sil);if(o.c){const hx=x-(o.lat>0?1:-1)*2.3*k;rect(hx-.5,top-.5,hx+.5,top+.5,pack(o.c[0],o.c[1],o.c[2]));mglow(hx,top,Math.max(1.6,2.4*k),o.c,.7);mglow(hx,y,Math.max(2,5*k),o.c,.22);}break;
+      case 1:rect(x-.5,top+o.h*k*.4,x+.5,y,sil);disc(x,top+o.h*k*.36,o.h*.36*k,o.h*.36*k,sil);break;
+      case 2:trap(top,y,x,x+.6,x-o.h*.2*k,x+o.h*.2*k,sil);break;
+      case 3:rect(x-.5,top,x+.5,y,sil);break;
+      case 4:rect(x-4.5*k,top,x+4.5*k,y,sil);if(o.c<.45)rect(x-.5,y-o.h*k*.5-.5,x+.5,y-o.h*k*.5+.5,pack(255,198,112));break;
+      case 5:{rect(x-4.5*k,top,x+4.5*k,y,sil);const c=o.c<.5?[255,70,190]:[70,230,255];rect(x-3*k,y-o.h*k*.8,x+3*k,y-o.h*k*.8+1,pack(c[0],c[1],c[2]));mglow(x,y-o.h*k*.7,Math.max(2,4*k),c,.4);break;}
+      case 6:{const z=o.c,cave=z.name==='cave',xl=mc+(lxAt(o.b)-RW-1.3-carLat)*k,xr=mc+(lxAt(o.b)+RW+1.3-carLat)*k;quad(xl-58*k,y,xr+58*k,y,xr+24*k,y-17*k,xl-24*k,y-17*k,sil);rect(xl,y-5.7*k,xr,y,cave?pack(3,3,5):pack(120,84,40));if(!cave)mglow((xl+xr)/2,y-3*k,Math.max(2,6*k),[255,176,84],.4);break;}
+      case 7:rect(x-.5,top-.5,x+.5,top+.5,pack(255,196,110));mglow(x,top,Math.max(1.5,2.2*k),[255,176,84],.6);break;
+      case 8:{const xl=mc+(lxAt(o.b)-RW-1.3-carLat)*k,xr=mc+(lxAt(o.b)+RW+1.3-carLat)*k;rect(xl,y-5.7*k,xr,y-CAMH*k*.2,pack(lo[0]*.8,lo[1]*.8,lo[2]*.8));break;}
+      case 9:{const v=o.c,ly=y-.66*k;rect(x-.9*k,y-1.4*k,x+.9*k,y,sil);for(const q of v.kind==='moto'?[0]:[-.7,.7])rect(x+q*k-.5,ly-.5,x+q*k+.5,ly+.5,0xffffffff);mglow(x,ly,Math.max(2.2,1.4+k*1.6),[255,236,196],.75);break;}
+      case 10:{const v=o.c,ly=y-.66*k;rect(x-.9*k,y-1.4*k,x+.9*k,y,sil);for(const q of v.kind==='moto'?[0]:[-.7,.7])rect(x+q*k-.5,ly-.5,x+q*k+.5,ly+.5,pack(255,48,40));mglow(x,ly,Math.max(1.5,1+k),[255,40,30],.5);break;}
+      default:rect(x-.5,y-1.6*k,x+.5,y,sil);
+    }
+  }
+  // The inside of the car as the mirror sees it: the back window's frame, the shelf and two headrests.
+  const dk=pack(5,5,8);
+  rect(0,0,w,Math.max(1,h*.1),dk);rect(0,0,w*.06,h,dk);rect(w*.94,0,w,h,dk);rect(0,h*.86,w,h,dk);disc(w*.27,h*.87,w*.075,h*.22,dk);disc(w*.71,h*.87,w*.075,h*.22,dk);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if((x<2||x>=w-2)&&(y<2||y>=h-2)&&(x===0||x===w-1||y===0||y===h-1))continue;fb[(m.y+y)*W+m.x+x]=mb[y*w+x];}
+  target(fb,W,H);
+}
 function drawCabin(){
   for(let i=0,n=W*H;i<n;i++){const c=cab[i];if(c)fb[i]=c;}
   target(fb,W,H);
@@ -979,11 +1086,7 @@ function drawCabin(){
   for(let j=0;j<npool;j++){const p=pools[j];if(p.d>-6&&p.d<16&&p.k>.3){const k=(1-Math.abs(p.d-5)/11)*26*p.k;lr+=p.c[0]*k;lg+=p.c[1]*k;lb+=p.c[2]*k;}}
   cabL[0]+=(lr-cabL[0])*.3;cabL[1]+=(lg-cabL[1])*.3;cabL[2]+=(lb-cabL[2])*.3;
   if(cabL[0]+cabL[1]+cabL[2]>3)for(let j=0;j<cabLit.length;j++)addPx(cabLit[j],cabL[0]|0,cabL[1]|0,cabL[2]|0);
-  // The mirror: the back window, and the lamps of whoever is behind us.
-  const m=MIR;rect(m.x,m.y,m.x+m.w,m.y+m.h,pack(9,10,17));rect(m.x+m.w*.16,m.y+m.h*.22,m.x+m.w*.84,m.y+m.h*.74,pack(HORZ[0]*.3,HORZ[1]*.3,HORZ[2]*.34));
-  for(const v of movers){const d=pos-v.s;if(d<3||d>120||v.v<=0||v.kind!=='veh'&&v.kind!=='moto')continue;
-    const k=m.w*2.2/(d+8),x=m.x+m.w/2+(v.lat-carLat)*k,y=m.y+m.h*.55;if(x<m.x+2||x>m.x+m.w-2)continue;
-    for(const q of v.kind==='moto'?[0]:[-.8,.8])rect(x+q*k-.5,y-.5,x+q*k+.5,y+.5,0xffffffff);glowAt(x,y,Math.min(m.h*.5,2+k),[255,236,196],.6,m.y+m.h);}
+  drawMirror();const m=MIR;
   // What hangs from it swings with the bends and the bumps.
   const ch=WORLD.car.charm;
   if(ch!=='none'){const ax=m.x+m.w/2,ay=m.y+m.h+1,L=H*.075,ex=ax+Math.sin(swing)*L,ey=ay+Math.cos(swing)*L,sc=pack(70,70,84);line(ax,ay,ex,ey,sc);
@@ -991,27 +1094,34 @@ function drawCabin(){
     else if(ch==='beads'){for(let j=1;j<=4;j++)disc(ax+(ex-ax)*j/4,ay+(ey-ay)*j/4,1.2*U,1.2*U,j&1?gc:sc);}
     else if(ch==='lantern'){rect(ex-2*U,ey,ex+2*U,ey+5*U,pack(40,30,30));rect(ex-U,ey+U,ex+U,ey+4*U,gc);glowAt(ex,ey+2.5*U,7*U,G,.3,H);}
     else{rect(ex-.5,ey-2*U,ex+.5,ey+3*U,gc);rect(ex-2.5*U,ey,ex+2.5*U,ey+1,gc);}}
+  // The screen lights the panel round it, and shows faintly in the glass above.
+  if(SCR){const ux=SCR.x+SCR.w/2,uy=dashY[clamp(Math.round(ux),0,W-1)];glowAt(ux,SCR.y+SCR.h/2,SCR.w*.95,G,.13,H,true);glowAt(ux,uy-2*U,SCR.w*.5,G,.07,uy,true);}
   drawUnit(gc,gd);
   if(CLK){const d=new Date();num(N.p2(d.getHours())+(d.getSeconds()&1?':':' ')+N.p2(d.getMinutes()),CLK.x,CLK.y,gd);}
   drawItems();
-  // The dials, seen through the top half of the wheel.
-  const w=WH,r=w.r,dr=Math.max(4,r*.2);
-  for(const q of[-1,1]){const gx=w.x+q*r*.36,gy=w.y-r*.56,v=q<0?clamp(speed/30,0,1):clamp(.25+((speed*3.1)%9)/26,0,1),a=2.4+v*4.6;
-    ring(gx,gy,dr,2.4,7,gd);line(gx,gy,gx+Math.cos(a)*dr*.85,gy+Math.sin(a)*dr*.85,gc);}
-  for(let j=0;j<5;j++)rect(w.x-5+j*2,w.y-r*.56+dr*.5,w.x-4+j*2,w.y-r*.56+dr*.5+2,j<3?gc:gd);
-  // The wheel: a rim, two spokes and the hub, turned by the road.
-  const rim=pack(17,17,21),hi=pack(52,52,62),th=Math.max(3,r*.12),ry=r*.94,ri_=r-th,ryi=ry-th;
+  // The dials, seen through the top half of the wheel: dark faces with lit ticks, and the speed in numerals between.
+  const w=WH,r=w.r,g=GCL,dr=g.r,kmh=Math.round(speed*3.6);
+  glowAt(g.x,g.y+r*.1,r*.7,G,.1,H,true);
+  for(const q of[-1,1]){const gx=g.x+q*r*.44,v=q<0?clamp(speed/30,0,1):clamp(.25+((speed*3.1)%9)/26,0,1),a=2.4+v*4.6;
+    disc(gx,g.y,dr,dr,pack(9,10,16));
+    for(let j=0;j<=10;j++){const ta=2.4+j*.46,x1=gx+Math.cos(ta)*dr*.8,y1=g.y+Math.sin(ta)*dr*.8;rect(x1-.5,y1-.5,x1+.5,y1+.5,j%5===0?gc:gd);}
+    ring(gx,g.y,dr,2.3,7.1,gd);
+    line(gx,g.y,gx+Math.cos(a)*dr*.76,g.y+Math.sin(a)*dr*.76,q<0?pack(255,244,230):gc);rect(gx-.5,g.y-.5,gx+.5,g.y+.5,0xffffffff);}
+  num(String(kmh),g.x-(kmh>99?5:kmh>9?3:1),g.y-3,gc);
+  for(let j=0;j<5;j++)rect(g.x-5+j*2,g.y+5,g.x-4+j*2,g.y+7,j<3?gc:gd);
+  // The wheel: a thin rim that catches a little light along its top, three spokes and the hub, turned by the road.
+  const rim=pack(22,22,28),rimD=pack(11,11,15),hi=pack(70,70,86),th=Math.max(2.5,r*.085),ry=r*.94,ri_=r-th,ryi=ry-th,e0=1-1.7/r,e1=ri_/r+1.5/r;
   for(let y=Math.max(0,Math.round(w.y-ry));y<H;y++){
     const k=(y+.5-w.y)/ry,ho=r*Math.sqrt(Math.max(0,1-k*k)),ki=(y+.5-w.y)/ryi,hin=ki>-1&&ki<1?ri_*Math.sqrt(1-ki*ki):0,row=y*W;
-    for(let x=Math.max(0,Math.round(w.x-ho));x<Math.min(W,Math.round(w.x+ho));x++){const dx=x+.5-w.x;if(dx>-hin&&dx<hin)continue;fb[row+x]=dx<-ho+1.2||dx>ho-1.2||hin===0&&k<-.97?hi:rim;}
+    for(let x=Math.max(0,Math.round(w.x-ho));x<Math.min(W,Math.round(w.x+ho));x++){const dx=x+.5-w.x;if(dx>-hin&&dx<hin)continue;const rn=Math.hypot(dx/r,k);fb[row+x]=rn>e0&&k<-.15?hi:rn<e1?rimD:rim;}
   }
-  const cs=Math.cos(steer),sn=Math.sin(steer),sp=th*.8;
-  for(const q of[-1,1]){const ex=w.x+q*cs*ri_,ey=w.y+q*sn*ryi;quad(w.x,w.y-sp,ex,ey-sp,ex,ey+sp,w.x,w.y+sp,rim);}
-  disc(w.x,w.y,r*.3,r*.28,rim);ring(w.x,w.y,r*.3,3.3,6.1,hi);
+  const spk=pack(25,25,32);
+  for(const a of[Math.PI,0,Math.PI/2]){const ca=Math.cos(a+steer),sa=Math.sin(a+steer),ex=w.x+ca*ri_,ey=w.y+sa*ryi,nx=-sa,ny=ca,w0=r*.1,w1=r*.06;quad(w.x+nx*w0,w.y+ny*w0,ex+nx*w1,ey+ny*w1,ex-nx*w1,ey-ny*w1,w.x-nx*w0,w.y-ny*w0,spk);}
+  disc(w.x,w.y,r*.27,r*.255,pack(28,28,36));ring(w.x,w.y,r*.27,3.4,6,hi);
   // The maker's badge on the hub: an A in a ring.
-  {const a=Math.max(1,Math.round(r*.2*1.05/7)),bc=pack(150,152,168),x0=Math.round(w.x-2.5*a),y0=Math.round(w.y-3.5*a);ring(w.x,w.y,Math.max(a*5,r*.2),0,6.3,bc);
+  {const a=Math.max(1,Math.round(r*.2*1.05/7)),bc=pack(156,158,176),x0=Math.round(w.x-2.5*a),y0=Math.round(w.y-3.5*a);ring(w.x,w.y,Math.max(a*5,r*.2),0,6.3,bc);
     for(let j=0;j<7;j++)for(let i=0;i<5;i++)if(BADGE[j][i]==='1')rect(x0+i*a,y0+j*a,x0+(i+1)*a,y0+(j+1)*a,bc);}
-  const tx=w.x+sn*(r-th/2),ty=w.y-cs*(ry-th/2);rect(tx-1,ty-th/2,tx+1,ty+th/2,gc);
+  const sn=Math.sin(steer),cs=Math.cos(steer),tx=w.x+sn*(r-th/2),ty=w.y-cs*(ry-th/2);rect(tx-1,ty-th/2,tx+1,ty+th/2,gc);
 }
 
 /* ---------- drawing ---------- */
