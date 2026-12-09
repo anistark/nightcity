@@ -28,6 +28,8 @@ redirect.njk                          builds a forwarding page for each moved pa
 eleventy.config.js                    what gets copied, and the sw.js file list
 scripts/check-links.js                the link check
 scripts/card-previews.js              records each scene's clips for its landing card
+scripts/saver-bundle.js               bundles every scene for the screen savers
+screensaver/                          the macOS and Linux screen savers, built from that bundle
 manifest.webmanifest  sw.js           the PWA (the build fills in sw.js's file list)
 embed.js                              the one-line embed installer (its URL is public, so it stays at the root)
 assets/
@@ -69,6 +71,7 @@ A scene's `main.js` holds only its world. The shared runtime and the scene layou
 - **The overlay.** The layout renders the title, the clock, the log panel and the log button from the scene's data file, and `scene-ui.js` adds back, the author credit, share, fullscreen and the embed snippets. Report events with `NightCity.log(text)` and counters with `NightCity.stats({...})`, using the keys listed in the data file's `stats`.
 - **The frame loop.** Start the scene with `NightCity.run({update, draw, step, ui})`. `step` is a fixed substep in seconds (`1/60`), or leave it out to get each frame's own time. `ui` refreshes overlay parts only your scene has, like Half Court's score. The loop handles reduced motion (one still frame, unless you pass `still:false`), `?speed`, the low-quality embed mode, pause and play from a host page, `window.nightcity.step(dt)` for frame-exact recordings, and the wake lock. The scene page shows a loading screen until `run()` has drawn the first frame. If your scene is not whole by then, because it builds something over several frames or in a worker, pass `ready`, a function that returns true once it is, and the loading screen waits for it.
 - **Embeds.** The scene's `embed/` page runs it with no overlay, at a lower resolution and about 30 fps unless `?q=high` is set. Keep `main.js` working without the overlay in the page.
+- **Screen savers.** The macOS and Linux screen savers open the scene's `embed/` page with `?saver`, which runs it with no overlay at full quality, for hours at a time. Check your scene at `embed/?saver` and watch that its memory stays level over a long run.
 
 ### Checklist
 
@@ -82,7 +85,7 @@ A scene's `main.js` holds only its world. The shared runtime and the scene layou
 8. Add the folder to `SCENES` in `embed.js`, and add it to the list of `data-scene` values in the root README's Embed section.
 9. Add a row to the scenes table in the root `README.md`, with yourself in the By column (see below).
 
-The landing page card and the offline cache come from the build, so there is nothing more to add for those.
+The landing page card, the offline cache and the screen savers' scene list come from the build, so there is nothing more to add for those.
 
 ### Credit yourself
 

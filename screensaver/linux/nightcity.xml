@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- XScreenSaver settings for Night City. install.sh puts this where xscreensaver-settings looks for it. -->
+<screensaver name="nightcity-saver" _label="Night City">
+  <command arg="--root"/>
+  <select id="scene">
+    <option id="basketball-court" _label="Half Court" arg-set="--scene basketball-court"/>
+    <option id="shuffle" _label="Shuffle" arg-set="--scene shuffle"/>
+__OPTIONS__
+  </select>
+  <_description>
+Night City: generative scenes that run forever and never repeat. Two players on an empty court, rain on a window, a loft above the city and more. Each one is a small set of rules fed by one seeded random generator.
+
+https://anistark.github.io/nightcity/
+  </_description>
+</screensaver>
