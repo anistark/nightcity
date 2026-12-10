@@ -147,8 +147,9 @@
   // The scene's folder is the one the page is in, read from the folder URL whether or not it ends in index.html.
   const key=me.dataset.scene||'pixel-city',folder=new URL('.',location.href).pathname.split('/').filter(Boolean).pop()||key;
   const page=`${root}${local?key:folder}/`,src=`${page}embed/`,origin=new URL(root).origin;
-  // Markdown can't run a scene, so its snippet is the clip from the scene's landing card, linked to the scene.
-  const name=document.title.split(' | ')[0].replace(/[\[\]]/g,'');
+  // Markdown can't run a scene, so its snippet is the wide clip from the scene's landing card, linked to the scene.
+  // Plain Markdown can't size an image, so the snippet is the HTML that Markdown allows, set to the full width of the page.
+  const name=document.title.split(' | ')[0].replace(/[<>"&]/g,'');
   const style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:-1;pointer-events:none";
   const TABS=[
     ['HTML',`<script src="${root}embed.js" data-scene="${key}" async></script>`,
@@ -163,8 +164,8 @@
       'Needs react-native-webview. Put it first inside a full-screen container, with your content after it.'],
     ['Flutter',`import 'package:flutter/material.dart';\nimport 'package:webview_flutter/webview_flutter.dart';\n\nclass NightCityBackground extends StatelessWidget {\n  NightCityBackground({super.key});\n\n  final controller = WebViewController()\n    ..setJavaScriptMode(JavaScriptMode.unrestricted)\n    ..setBackgroundColor(const Color(0xFF07081A))\n    ..loadRequest(Uri.parse('${src}'));\n\n  @override\n  Widget build(BuildContext context) =>\n      IgnorePointer(child: WebViewWidget(controller: controller));\n}`,
       'Needs webview_flutter. Put it at the bottom of a Stack, with your content above it.'],
-    ['Markdown',`[![${name}](${page}assets/images/card.gif)](${page})`,
-      'For a README, an issue or a note. Markdown cannot run a scene, so this shows a short looping clip of it that opens the live scene when clicked.']
+    ['Markdown',`<a href="${page}"><img src="${page}assets/images/card-wide.gif" alt="${name}" width="100%"></a>`,
+      'For a README, an issue or a note. Markdown cannot run a scene, so this shows a short looping clip of it across the full width, which opens the live scene when clicked.']
   ];
   const ed=el('dialog',{class:'share-dlg embed-dlg','aria-labelledby':'embed-h'});
   const csp=`Content-Security-Policy: frame-src ${origin}; script-src 'self' ${origin};`;
