@@ -144,7 +144,8 @@
   // Embed: snippets for putting this scene behind another site or app, one tab per platform.
   const local=!/^https?:$/.test(location.protocol)||/^(localhost|127\.|\[::1\])/.test(location.hostname);
   const root=local?'https://anistark.github.io/nightcity/':new URL('..',location.href).href;
-  const key=me.dataset.scene||'pixel-city',folder=location.pathname.split('/').filter(Boolean).slice(-2,-1)[0]||key;
+  // The scene's folder is the one the page is in, read from the folder URL whether or not it ends in index.html.
+  const key=me.dataset.scene||'pixel-city',folder=new URL('.',location.href).pathname.split('/').filter(Boolean).pop()||key;
   const page=`${root}${local?key:folder}/`,src=`${page}embed/`,origin=new URL(root).origin;
   // Markdown can't run a scene, so its snippet is the clip from the scene's landing card, linked to the scene.
   const name=document.title.split(' | ')[0].replace(/[\[\]]/g,'');
