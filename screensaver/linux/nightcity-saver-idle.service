@@ -1,0 +1,16 @@
+# Starts Night City after GNOME has been idle for a while. install.sh puts this in ~/.config/systemd/user/.
+# Change the minutes or the scene with: systemctl --user edit nightcity-saver-idle
+[Unit]
+Description=Night City screen saver for GNOME
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Environment=NIGHTCITY_IDLE_MINUTES=5
+Environment=NIGHTCITY_SCENE=basketball-court
+ExecStart=%h/.local/bin/nightcity-saver-idle
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target

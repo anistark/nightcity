@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Starts Night City when GNOME has been idle for a while, on Wayland or X11.
+
+GNOME no longer runs screen savers of its own, so this watches GNOME's idle monitor and starts nightcity-saver --kiosk
+after the timeout. The scene closes itself on any input. GNOME's own screen blanking and lock still happen at their
+usual time, so set Settings, Power, Screen Blank longer than this timeout to see the scene for a while first.
+
+  nightcity-saver-idle [--minutes 5] [--scene basketball-court]
+
+It skips its turn while an app is keeping the screen awake, like a video player, the same as GNOME does. The systemd
+user service in nightcity-saver-idle.service runs it at login.
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+
+import gi
+gi.require_version('Gio', '2.0')
+from gi.repository import Gio, GLib
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+INHIBIT_IDLE = 8
+
+
+def main():
+    p = argparse.ArgumentParser(prog='nightcity-saver-idle')
+    p.add_argument('--minutes', type=float, default=float(os.environ.get('NIGHTCITY_IDLE_MINUTES', 5)))
+    p.add_argument('--scene', default=os.environ.get('NIGHTCITY_SCENE', 'basketball-court'))
+    args = p.parse_args()
+
+    saver = os.path.join(HERE, 'nightcity-saver')
+    if not os.path.exists(saver):
+        saver = shutil.which('nightcity-saver') or sys.exit('nightcity-saver-idle: nightcity-saver not found')
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+
+    def call(name, path, iface, method, params=None, reply=None):
+        return bus.call_sync(name, path, iface, method, params, reply, Gio.DBusCallFlags.NONE, -1, None)
+
+    def monitor(method, params=None):
+        return call('org.gnome.Mutter.IdleMonitor', '/org/gnome/Mutter/IdleMonitor/Core',
+                    'org.gnome.Mutter.IdleMonitor', method, params, GLib.VariantType('(u)')).unpack()[0]
+
+    def inhibited():
+        try:
+            return call('org.gnome.SessionManager', '/org/gnome/SessionManager', 'org.gnome.SessionManager',
+                        'IsInhibited', GLib.Variant('(u)', (INHIBIT_IDLE,)), GLib.VariantType('(b)')).unpack()[0]
+        except GLib.Error:
+            return False
+
+    state = {'proc': None, 'idle': monitor('AddIdleWatch', GLib.Variant('(t)', (int(args.minutes * 60000),)))}
+
+    def fired(_conn, _sender, _path, _iface, _signal, params):
+        watch = params.unpack()[0]
+        if watch == state['idle']:
+            running = state['proc'] and state['proc'].poll() is None
+            if not running and not inhibited():
+                state['proc'] = subprocess.Popen([saver, '--kiosk', '--scene', args.scene])
+            # An idle watch fires once each time the user goes idle, so it keeps working without being added again.
+        elif watch == state.get('active'):
+            state['active'] = None
+            proc = state['proc']
+            if proc and proc.poll() is None:
+                proc.terminate()
+        if state['proc'] and state['proc'].poll() is None and not state.get('active'):
+            # A user-active watch fires once only, so add one for each time the scene is up.
+            state['active'] = monitor('AddUserActiveWatch')
+
+    bus.signal_subscribe('org.gnome.Mutter.IdleMonitor', 'org.gnome.Mutter.IdleMonitor', 'WatchFired',
+                         '/org/gnome/Mutter/IdleMonitor/Core', None, Gio.DBusSignalFlags.NONE, fired)
+    GLib.MainLoop().run()
+
+
+if __name__ == '__main__':
+    main()
