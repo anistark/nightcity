@@ -1,0 +1,30 @@
+{
+  "tags": "scene",
+  "order": 22,
+  "added": "2026-12-12",
+  "author": "anistark",
+  "title": "Sunset Drive",
+  "description": "A car on an empty desert road, driving into a sunset that never ends, painted like a frame of an anime film. The sun hangs over the end of the road, clouds rise from the horizon and pass overhead with their edges on fire, and cactus, scrub, mesas and telegraph poles go by. The road is never stored and never comes round again.",
+  "ogTitle": "Sunset Drive | Night City",
+  "ogImage": "sunset-drive/assets/images/og.jpg",
+  "ogPath": "sunset-drive/",
+  "ogAlt": "Sunset Drive: a dark coupe seen from behind on a desert road that runs straight toward a huge yellow sun, under a crimson sky with dark clouds lit along their edges and cactus on both sides",
+  "canvasLabel": "Animated scene painted like an anime film: a dark coupe seen from behind, driving down an empty desert road toward a huge yellow sun low over the horizon. The sky is deep crimson with stars at the top and dark clouds whose edges catch the light. Cactus, scrub, rocks, poles and far mesas pass on both sides, the car throws a long shadow back along the cracked road, and Night City stands small on the horizon",
+  "share": "Driving into a sunset that never ends, on a road that never comes round again. Mine began at {seed}.",
+  "stats": [
+    [
+      "km",
+      "km driven."
+    ],
+    [
+      "met",
+      "met on the road."
+    ],
+    [
+      "events",
+      "events."
+    ]
+  ],
+  "footTail": ". Tap the scene to hide this",
+  "card": "A car on an empty desert road, driving into a sunset that never ends, painted like a frame of an anime film. Clouds rise from the horizon with their edges on fire, cactus, mesas and telegraph poles go by, the road bends and rolls, the evening drifts between crimson, gold and rose, and Night City stands small on the horizon."
+}
