@@ -27,6 +27,7 @@ The shared Night City clock seeds the session. The run-up, line, length and shot
 | `assets/js/main.js` | Court, players, ball flight, events and drawing |
 | `assets/css/style.css` | Pixel canvas and overlay styles |
 | `assets/images/logo.svg` and `assets/images/og.jpg` | Pixel icon and share preview |
+| `assets/images/card.gif` and `card-wide.gif` | Landing card clips with a still of each as `.webp` |
 
 ## Checking the scene
 
