@@ -22,7 +22,7 @@ const scale=z=>32*27/(27-z);
 const X=(x,z)=>W/2+(x+.56-.041*z)*scale(z);
 const Y=(h,z)=>horizon+(eye-h)*scale(z);
 const ink='#091725',gold='#ffcc34',ice='#d6ffef';
-let W,g,base,mesh,windows,lights,zoom=1;
+let W,g,base,mesh,windows,lights,visibleLanes,zoom=1;
 function box(x,y,w,h,col){
   g.fillStyle=col;
   g.fillRect(round(x*zoom),round(y*zoom),round(w*zoom),round(h*zoom));
@@ -296,6 +296,7 @@ function ground(){
       box(a+dx*j,240,dx+1,47,'rgba(3,44,55,'+r()*.08+')');
     }
     box(a,286,b-a,4,'#103e3c');
+    if(!visibleLanes.some(d=>d.x===x))continue;
     const mat=gradient(start,421,'#88965e','#bac787','#a5b574');
     for(let y=start;y<422;y++){
       const z=27-864*eye/(y-horizon);
@@ -402,6 +403,8 @@ function layout(){
   ctx.scale(quality,quality);
   ctx.imageSmoothingEnabled=false;
   cv.style.width='100%';cv.style.height='100%';
+  // Keep a margin for the full swing so a narrow window never cuts a batter in half.
+  visibleLanes=lanes.filter(d=>d===main||Math.abs(X(d.x,0)-W/2)+36<=W/2);
   windows=[];lights=[];
   function layer(height=H){
     const c=document.createElement('canvas');
@@ -415,6 +418,7 @@ function layout(){
   city();
   base=layer();
   apartments();trees();ground();kitBag();
+  for(const d of visibleLanes)wicket(d.x);
   mesh=layer();
   netting();
   for(const [x,y] of lights)floodlight(x,y,x<W/2?1:-1);
@@ -493,7 +497,8 @@ function shoe(x,y,dir){
   box(x-1,y-3,2.5,2,'#ed532b');
   box(a,y-.5,8.5,.6,'#58788c');
 }
-function batter(x,d,far){
+function batter(d){
+  const {x,shirt,hand}=d;
   const drive=d.shot==='drive',flick=d.shot==='flick',pull=d.shot==='pull';
   const t=d.t-d.arrive,wind=ease(-.62,-.19,t),down=ease(-.17,0,t);
   const finish=ease(0,pull ? .22 : .32,t),back=ease(.52,1.34,t);
@@ -507,7 +512,8 @@ function batter(x,d,far){
   const turn=(pull?5:flick?7:3)*follow;
   const hx=round(-3+shift+turn),hy=round(-39+breath+(pull?-2:drive?6:3)*stretch-4*follow);
   const batX=32*(d.target-.38);
-  player(x+.38,0);
+  player(x+hand*.38,0);
+  g.scale(hand,1);
   // Back leg and planted front pad.
   for(const sign of [1,-1]){
     const lead=sign===-1;
@@ -522,7 +528,7 @@ function batter(x,d,far){
     box(foot-1,y-10,1,7,'#ffffed');
     shoe(foot,y,pull&&follow>.55?1:-1);
   }
-  limb(hx+3,hy,hx+2,hy+11,11,far?kit:navy);
+  limb(hx+3,hy,hx+2,hy+11,11,shirt);
   box(hx-2,hy+9,11,1,'#526186');
   box(hx+5,hy-3,2,10,'#2a748d');
   const head=hx-3+turn*.65;
@@ -536,7 +542,7 @@ function batter(x,d,far){
   box(head-6,hy-7,1,5,ink);
   // At impact the sweet spot is 13 pixels along the blade from the gloves.
   const load=active-hit;
-  const rest=(-.78+.65*tap+.09*(noise(time*3+x)-.5))*(1-active);
+  const rest=(-.78+d.guard+.65*tap+.09*(noise(time*3+x)-.5))*(1-active);
   let gripX,gripY,bx,by;
   if(pull){
     // A horizontal swing foreshortens as the bat points down the lane.
@@ -558,7 +564,7 @@ function batter(x,d,far){
   for(const side of [-1,1]){
     const elbow=mix(hx-7+side*6,(hx+gripX)*.5+side*6,hit);
     const ey=mix(hy+6+side*2,(hy+gripY)*.5+side*4,hit);
-    limb(hx+side*4,hy,elbow,ey,5,far?kit:navy);
+    limb(hx+side*4,hy,elbow,ey,5,shirt);
     limb(elbow,ey,gripX,gripY+side*2,4,skin);
   }
   line(gripX-bx*5,gripY-by*5,gripX+bx*7,gripY+by*7,'#673327',2);
@@ -657,11 +663,11 @@ function bowler(d){
 }
 
 const gravity=9.81,releaseHeight=65/32;
-function delivery(){
+function delivery(r=N.R){
   // Keep the draw order fixed even when a stroke is forced in the debugger.
-  const release=rr(16.6,17.4),run=rr(5,5.6),speed=N.R(),pitch=N.R(),bounceFactor=N.R();
-  const width=N.R(),line=rr(-.58,-.48),error=rr(-.104,.104),stride=N.R();
-  const choice=pick(shots),shot=shots.includes(debugShot)?debugShot:choice;
+  const release=mix(16.6,17.4,r()),run=mix(5,5.6,r()),speed=r(),pitch=r(),bounceFactor=r();
+  const width=r(),line=mix(-.58,-.48,r()),error=mix(-.104,.104,r()),stride=r();
+  const choice=shots[Math.floor(r()*shots.length)],shot=shots.includes(debugShot)?debugShot:choice;
   const drive=shot==='drive',flick=shot==='flick',pull=shot==='pull';
   const pace=pull?mix(24,28,speed):mix(19,25,speed);
   const length=pull?mix(7.2,7.85,pitch):drive?mix(2.3,3.7,pitch):mix(3.1,4.9,pitch);
@@ -675,9 +681,19 @@ function delivery(){
     height:.04+up*after-gravity*after*after/2,target,line,aim:target+error,step,
     t:-runUp,ball:null};
 }
-const main=delivery(),other=delivery();
+const main={...delivery(),x:0,shirt:navy,hand:1,guard:0};
+const other={...delivery(),x:-lane,shirt:kit,hand:1,guard:.45};
 main.t=N.RM?-.055:-.78;
 other.t=rr(1.6,4);
+
+// Side lanes keep playing off screen, without taking draws from the main session.
+const spare=kits.filter(c=>c!==kit);
+const lanes=[main,other];
+for(let i=0;i<2;i++){
+  const r=stream(324+i);
+  lanes.push({...delivery(r),r,x:lane*(i+1),shirt:spare[i],hand:i?1:-1,
+    guard:i ? .18 : -.43,t:i ? -.9 : .36,due:4+r()*5});
+}
 
 // Measure the gap from release to release. The bowler jogs back before the next run-up.
 function nextRunUp(){
@@ -737,16 +753,17 @@ function strike(d){
     if(d.shot==='pull')console.assert(d.height>1.1&&d.height<1.6,'Bouncer outside pulling height.');
   }
   const hit=Math.abs(d.aim-d.target)<.088;
-  // The right-hander's leg side is screen right from the bowler's end.
+  // Work in right-handed coordinates and mirror the player and ball together.
+  const range=d.r?(a,b)=>mix(a,b,d.r()):rr;
   let speed=-d.pace*.78,angle=0,vy=d.up-gravity*(d.arrive-d.bounce);
   if(hit){
     if(d.shot==='pull'){
-      speed=rr(17,23);angle=rr(1.21,1.52);vy=rr(-2.5,.5);
+      speed=range(17,23);angle=range(1.21,1.52);vy=range(-2.5,.5);
     }else if(d.shot==='flick'){
-      speed=rr(10,16);angle=rr(.68,1.1);vy=rr(.4,2.2);
+      speed=range(10,16);angle=range(.68,1.1);vy=range(.4,2.2);
     }else{
-      speed=d.shot==='drive'?rr(13,21):rr(2,7);
-      angle=rr(-.48,.28);vy=rr(-2,2);
+      speed=d.shot==='drive'?range(13,21):range(2,7);
+      angle=range(-.48,.28);vy=range(-2,2);
     }
   }
   d.ball={x:d.aim,h:d.height,z:d.contact,vx:speed*Math.sin(angle),vz:speed*Math.cos(angle),
@@ -754,7 +771,7 @@ function strike(d){
   if(N.DEBUG&&hit&&(d.shot==='pull'||d.shot==='flick')){
     console.assert(d.ball.vx>0&&d.ball.vz>0,'Leg-side stroke went the wrong way.');
   }
-  if(d===other)return;
+  if(d!==main)return;
   if(hit)stats.hits++;
   N.log(hit?{
     drive:'A drive off the front foot.',block:'Soft hands, back down the mat.',
@@ -787,7 +804,11 @@ function travel(d,dt){
 }
 function update(dt){
   time+=dt;
-  for(const d of [main,other]){
+  for(const d of lanes){
+    if(d.r&&time>=d.due){
+      Object.assign(d,delivery(d.r));
+      d.due=time+5-4*Math.log(1-d.r());
+    }
     const prev=d.t;
     d.t+=dt;
     if(d===main&&prev<0&&d.t>=0){
@@ -801,18 +822,19 @@ function update(dt){
   }
   for(const key in next)if(time>=next[key])fire(key,next[key]);
 }
-function drawBall(d,x){
+function drawBall(d){
+  const {x,hand}=d;
   const b=d.t>=0&&d.t<d.arrive?incoming(d):d.ball;
   if(!b)return;
   if(b.h>.08){
     // A short exposure makes a fast ball readable against the mat.
     const prev=d.t<d.arrive?incoming(d,Math.max(0,d.t-.024)):
       {x:b.x-b.vx*.024,z:b.z-b.vz*.024,h:b.h-b.vy*.024};
-    const a=X(x+b.x,b.z),y=Y(b.h,b.z);
-    line(X(x+prev.x,prev.z),Y(prev.h,prev.z),a,y,'#ffdc4366',2);
+    const a=X(x+hand*b.x,b.z),y=Y(b.h,b.z);
+    line(X(x+hand*prev.x,prev.z),Y(prev.h,prev.z),a,y,'#ffdc4366',2);
     glow(a,y,6,'#ffce37');
   }
-  yellow(x+b.x,b.z,b.h);
+  yellow(x+hand*b.x,b.z,b.h);
 }
 function drawMesh(){
   const p=main.ball?.impact;
@@ -891,17 +913,18 @@ function draw(){
     box(x,y+6,22,1,'#875d51');
     glow(x+11,y+9,29,'#ffb55d');
   }
-  const count=Math.ceil(W/(60*lane));
-  for(let i=-count;i<=count;i++)wicket(i*lane);
-  batter(-lane,other,true);
-  drawBall(other,-lane);
+  for(const d of visibleLanes){
+    if(d===main)continue;
+    batter(d);
+    drawBall(d);
+  }
   drawMesh();
-  batter(0,main,false);
+  batter(main);
   for(const b of stills)yellow(b.x,b.z,.04);
   const inFront=main.ball&&main.ball.z>bowlerZ(main);
-  if(!inFront)drawBall(main,0);
+  if(!inFront)drawBall(main);
   bowler(main);
-  if(inFront)drawBall(main,0);
+  if(inFront)drawBall(main);
   const gust=billows&&time-billows.at<billows.duration?billows.strength:0;
   for(const [x,y] of lights){
     ctx.globalAlpha=.07+.18*fbm(time*.31+x);
@@ -937,6 +960,6 @@ if(N.DEBUG){
     draw();N.refresh();
   }
   window.CN={pause(){N.paused=true;},resume(){N.paused=false;},run:step,step,draw,fire,rebuild,
-    state:()=>({time,main,other,stats,next,train,meteor})};
+    state:()=>({time,main,other,lanes,visible:visibleLanes.length,stats,next,train,meteor})};
 }
 })();
