@@ -1,0 +1,17 @@
+{
+  "tags": "scene",
+  "order": 20,
+  "added": "2026-12-13",
+  "author": "indivar0508",
+  "title": "Cricket Nets",
+  "description": "A night at the cricket nets in pixel art. A bowler runs in under the floodlights and a batter in white pads plays each ball down a narrow green lane.",
+  "ogTitle": "Cricket Nets | Night City",
+  "ogImage": "cricket-nets/assets/images/og.jpg",
+  "ogPath": "cricket-nets/",
+  "ogAlt": "A bowler raises a yellow ball under the floodlights, with a bright moon above the city skyline and a kit bag beside the net",
+  "canvasLabel": "Animated pixel art looking down a floodlit cricket net beneath a starry sky. A train passes behind the rooftops. A bowler runs in towards a helmeted batter in white pads. Yellow balls bounce on the mat and catch in the side nets.",
+  "share": "One more ball under the lights. My session at the cricket nets began at {seed}.",
+  "stats": [["balls", "balls bowled."], ["hits", "shots played."], ["nets", "shots into the nets."]],
+  "footTail": ". Tap the scene to hide this",
+  "card": "Under a bright moon, a bowler runs in and a batter sends a yellow ball rattling into the net. Between deliveries, a train slips past the rooftops."
+}
