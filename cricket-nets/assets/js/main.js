@@ -568,19 +568,20 @@ function batter(x,d,far){
   zoom=1;g.restore();
 }
 
+const runUp=2,turnAt=1.28,followThrough=3.1,runStart=26.5;
 function bowlerZ(d){
   const t=d.t;
-  return t<0?d.release-t*d.run:d.release-3.1*(1-Math.exp(-t*1.7))+Math.max(0,t-1.28)*1.8;
+  return t<0?d.release-t*d.run:d.release-followThrough*(1-Math.exp(-t*1.7))+Math.max(0,t-turnAt)*d.jog;
 }
 function bowler(d){
   const t=d.t,walk=ease(1,1.6,t);
   const z=bowlerZ(d);
-  if(z>26.5)return;
+  if(z>runStart)return;
   const gather=ease(-.54,-.23,t),plant=ease(-.23,0,t),fall=ease(0,.27,t),recover=ease(.29,1.02,t);
   const bowl=gather-recover,lean=fall-recover;
   const x=d.line-.18*fall-.82*walk-.6*ease(20,26,z)*(1-walk);
   if(X(x,z)< -scale(z))return;
-  const stride=((d.release-z)*.72-Math.max(0,t-1.28)*.97)*Math.PI;
+  const stride=((d.release-z)*.72-Math.max(0,t-turnAt)*.6)*Math.PI;
   const sway=Math.sin(stride),bob=1.2*Math.abs(sway)*(1-bowl);
   const jump=2.5*Math.sin((gather-plant)*Math.PI);
   player(x,z,jump+bob);
@@ -658,7 +659,7 @@ function bowler(d){
 const gravity=9.81,releaseHeight=65/32;
 function delivery(){
   // Keep the draw order fixed even when a stroke is forced in the debugger.
-  const release=rr(16.6,17.4),run=rr(4.1,5.2),speed=N.R(),pitch=N.R(),bounceFactor=N.R();
+  const release=rr(16.6,17.4),run=rr(5,5.6),speed=N.R(),pitch=N.R(),bounceFactor=N.R();
   const width=N.R(),line=rr(-.58,-.48),error=rr(-.104,.104),stride=N.R();
   const choice=pick(shots),shot=shots.includes(debugShot)?debugShot:choice;
   const drive=shot==='drive',flick=shot==='flick',pull=shot==='pull';
@@ -672,20 +673,29 @@ function delivery(){
   const after=(length-contact)/(pace*.86);
   return {shot,release,run,pace,length,bounce,vy,up,contact,arrive:bounce+after,
     height:.04+up*after-gravity*after*after/2,target,line,aim:target+error,step,
-    t:(release-26.5)/run,ball:null};
+    t:-runUp,ball:null};
 }
 const main=delivery(),other=delivery();
 main.t=N.RM?-.055:-.78;
 other.t=rr(1.6,4);
 
+// Measure the gap from release to release. The bowler jogs back before the next run-up.
+function nextRunUp(){
+  const gap=rr(6,8);
+  main.jog=(runStart-main.release+followThrough)/(gap-runUp-turnAt-.1);
+  if(N.DEBUG)console.assert(bowlerZ({...main,t:gap-runUp})>runStart,'Bowler still in view at the next run-up.');
+  return time-main.t+gap-runUp;
+}
+
 // The sky and railway keep their own time without changing the deliveries.
 const outside=stream(819),wait=mean=>-Math.log(1-outside())*mean;
-const next={delivery:9.7+expo(2),practice:expo(3),window:expo(6),breeze:expo(4),train:wait(21),meteor:wait(37)};
-function fire(event){
+const next={delivery:nextRunUp(),practice:expo(3),window:expo(6),breeze:expo(4),train:wait(21),meteor:wait(37)};
+function fire(event,at=time){
   switch(event){
     case 'delivery':
       Object.assign(main,delivery());
-      next.delivery=time+10.8+expo(2.4);
+      main.t+=time-at;
+      next.delivery=nextRunUp();
       break;
     case 'practice':
       Object.assign(other,delivery());
@@ -777,7 +787,6 @@ function travel(d,dt){
 }
 function update(dt){
   time+=dt;
-  for(const key in next)if(time>=next[key])fire(key);
   for(const d of [main,other]){
     const prev=d.t;
     d.t+=dt;
@@ -790,6 +799,7 @@ function update(dt){
       travel(d,d.t-d.arrive);
     }else if(d.ball)travel(d,dt);
   }
+  for(const key in next)if(time>=next[key])fire(key,next[key]);
 }
 function drawBall(d,x){
   const b=d.t>=0&&d.t<d.arrive?incoming(d):d.ball;
