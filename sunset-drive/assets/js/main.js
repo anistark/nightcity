@@ -393,9 +393,11 @@ function gather(){
     }
   }
   // Poles and their wires along some stretches, and a wire fence along others.
+  // The pole we have just passed is kept, at b, its true distance, because its wires still run on ahead of us.
   for(let c=Math.floor((s0+2)/POLE),c1=Math.floor((s0+1500)/POLE);c<=c1;c++){
     const s=c*POLE,f=hi(Math.floor(s/ZL),1,50);if((f&255)>112)continue;
-    const it=put('pole',s-s0,(f&256?1:-1)*(RW+SHO+4.6),8.6,0);if(it)it.a=Math.floor((s+POLE)/ZL)===Math.floor(s/ZL)?1:0;
+    const d=s-s0,nx=Math.floor((s+POLE)/ZL)===Math.floor(s/ZL)?1:0;if(d<2&&!nx)continue;
+    const it=put('pole',Math.max(d,2),(f&256?1:-1)*(RW+SHO+4.6),8.6,0,d<2?1e5:0);if(it){it.a=nx;it.b=d;}
   }
   for(let zi=Math.floor((s0+2)/ZL);zi<=Math.floor((s0+230)/ZL);zi++){
     const f=hi(zi,2,50);if((f&255)>72)continue;
@@ -498,20 +500,34 @@ function drawFar(it){
     for(let i=6;i<p.length-6;i+=2){if(p[i+1]<p[1]+1)continue;const x=it.x+p[i]*it.sc+tall*.02;ctx.moveTo(x,it.y-p[i+1]*it.sc+tall*.05);ctx.lineTo(x+(i%3-1)*tall*.02,it.y-p[i+1]*it.sc*.5);}ctx.stroke();}
 }
 function drawPole(it){
-  const b=bk(it.d),x=it.x,y=it.y,sc=it.sc,h=8.6*sc,ca=1.1*sc,lw=Math.max(1,.2*sc);
-  if(it.d<140)shadowLine(it,lw,14);
-  ctx.strokeStyle=OBJ[b];ctx.lineCap='butt';ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-h);ctx.stroke();
-  ctx.lineWidth=Math.max(1,lw*.6);ctx.beginPath();ctx.moveTo(x-ca,y-h*.93);ctx.lineTo(x+ca,y-h*.93);ctx.moveTo(x-ca*.6,y-h*.84);ctx.lineTo(x+ca*.6,y-h*.84);ctx.stroke();
-  if(lw>2.6){ctx.strokeStyle=RIMC[b];ctx.lineWidth=Math.max(1,lw*.2);const e=(x>sunX?-1:1)*lw*.4;ctx.beginPath();ctx.moveTo(x+e,y);ctx.lineTo(x+e,y-h);ctx.moveTo(x-ca,y-h*.93-lw*.3);ctx.lineTo(x+ca,y-h*.93-lw*.3);ctx.stroke();ctx.strokeStyle=OBJ[b];}
-  if(it.d>760)return;
-  // Wires to the next pole, and from the nearest pole back past us.
-  ctx.lineWidth=clamp(.03*sc,.5,2.2);ctx.globalAlpha=.8*it.al;ctx.beginPath();
-  const wire=(x2,y2,s2)=>{const h2=8.6*s2,c2=1.1*s2,sag=.5*(sc+s2);
-    for(let e=-1;e<=1;e+=2){ctx.moveTo(x+e*ca,y-h*.93);ctx.quadraticCurveTo((x+x2)/2+e*(ca+c2)/2,(y-h*.93+y2-h2*.93)/2+sag,x2+e*c2,y2-h2*.93);
-      ctx.moveTo(x+e*ca*.6,y-h*.84);ctx.quadraticCurveTo((x+x2)/2+e*(ca+c2)*.3,(y-h*.84+y2-h2*.84)/2+sag,x2+e*c2*.6,y2-h2*.84);}};
-  if(it.a){proj(it.d+POLE,it.lat);wire(PX,PY,PS);}
-  if(it.d<POLE){proj(it.d+POLE,it.lat);wire(x+(x-PX)*9,y+(y-PY)*9,sc*9);}
-  ctx.stroke();ctx.globalAlpha=1;
+  const b=bk(it.d);
+  if(it.b>=2){
+    const x=it.x,y=it.y,sc=it.sc,h=8.6*sc,ca=1.1*sc,lw=Math.max(1,.2*sc);
+    if(it.d<140)shadowLine(it,lw,14);
+    ctx.strokeStyle=OBJ[b];ctx.lineCap='butt';ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-h);ctx.stroke();
+    ctx.lineWidth=Math.max(1,lw*.6);ctx.beginPath();ctx.moveTo(x-ca,y-h*.93);ctx.lineTo(x+ca,y-h*.93);ctx.moveTo(x-ca*.6,y-h*.84);ctx.lineTo(x+ca*.6,y-h*.84);ctx.stroke();
+    if(lw>2.6){ctx.strokeStyle=RIMC[b];ctx.lineWidth=Math.max(1,lw*.2);const e=(x>sunX?-1:1)*lw*.4;ctx.beginPath();ctx.moveTo(x+e,y);ctx.lineTo(x+e,y-h);ctx.moveTo(x-ca,y-h*.93-lw*.3);ctx.lineTo(x+ca,y-h*.93-lw*.3);ctx.stroke();}
+  }
+  if(it.a&&it.b<760)wires(it.b,it.lat,b);
+}
+// Wires hang in the world and not on the screen. A span is a row of points between its two poles, in metres, each lower
+// by the sag at that point, so a wire keeps one shape from far off until its nearer pole is behind us. Points are evenly
+// spaced in 1/distance, which is evenly along the screen, and the span starts where it is already out of the picture.
+const WSAG=.75,WN=24,WX=new Float64Array(WN+1),WY=new Float64Array(WN+1),WS=new Float64Array(WN+1),WQ=new Float64Array(WN+1),WIRE=[1.1,7.998,-1.1,7.998,.66,7.224,-.66,7.224];
+function wires(da,lat,b){
+  const db=da+POLE,a=Math.max(da,2,(Math.abs(lat)-2.6)*F/(W*.5+100));if(a>=db)return;
+  proj(db,lat);const xb=PX,yb=PY-8*PS;proj(a,lat);
+  const n=clamp(Math.ceil(Math.hypot(PX-xb,PY-8*PS-yb)/12),1,WN),ia=1/a,ib=1/db;
+  for(let i=0;i<=n;i++){const d=1/(ia+(ib-ia)*i/n),q=(d-da)/POLE;proj(d,lat);WX[i]=PX;WY[i]=PY;WS[i]=PS;WQ[i]=WSAG*4*q*(1-q);}
+  ctx.strokeStyle=OBJ[b];ctx.lineCap='butt';ctx.lineJoin='round';ctx.globalAlpha=.8*smooth(760,560,da);
+  // A near span is stroked a few points at a time, so the wire thins with distance along its length.
+  const st=WS[0]*.03>.5?2:n;
+  for(let i0=0;i0<n;i0+=st){
+    const i1=Math.min(n,i0+st);ctx.lineWidth=clamp(.015*(WS[i0]+WS[i1]),.5,2.2);ctx.beginPath();
+    for(let w=0;w<8;w+=2)for(let i=i0;i<=i1;i++){const x=WX[i]+WIRE[w]*WS[i],y=WY[i]-(WIRE[w+1]-WQ[i])*WS[i];if(i===i0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+    ctx.stroke();
+  }
+  ctx.globalAlpha=1;
 }
 function drawFence(it){
   const s0=S-ZC,b=bk(40);ctx.strokeStyle=OBJ[b];ctx.lineCap='butt';ctx.globalAlpha=.9;
