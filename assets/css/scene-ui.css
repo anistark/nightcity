@@ -24,7 +24,7 @@
 .share-opt{display:grid;place-items:center;width:72px;height:72px;padding:0;line-height:0;background:transparent;color:var(--ink);border:1px solid var(--edge);text-decoration:none;font-family:var(--font,var(--f-pixel,monospace));font-size:var(--share-opt-size,16px);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:0}
 .share-opt:hover,.share-opt.done{border-color:var(--amber);color:var(--amber)}
 .share-opt:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.share-extra{margin-top:32px;padding-top:24px;border-top:1px solid var(--edge)}
+.share-extra{display:flex;flex-wrap:wrap;gap:16px;margin-top:32px;padding-top:24px;border-top:1px solid var(--edge)}
 .share-embed{display:inline-flex;align-items:center;gap:12px;padding:12px 20px;background:transparent;color:var(--ink);border:1px solid var(--edge);font-family:var(--font,var(--f-pixel,monospace));font-size:var(--share-opt-size,16px);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:0}
 .share-embed:hover{border-color:var(--amber);color:var(--amber)}
 .share-embed:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
@@ -67,3 +67,11 @@
 @keyframes loading-dot{0%,60%{opacity:.25}20%,40%{opacity:1}}
 .embed .loading{display:none}
 @media(prefers-reduced-motion:reduce){.loading{transition:none}.loading>*,.loading-dots i{animation:none}}
+
+/* Screen saver dialog: a download per system, then the steps, some with a command to copy. */
+.saver-get{text-decoration:none;margin:8px 0 0}
+.saver-steps{margin:24px 0 0;gap:16px}
+.saver-steps li{min-width:0}
+.saver-steps .code-box{margin:8px 0}
+.saver-dlg .code-box pre{max-height:none}
+.saver-dlg .saver-panel>.embed-hint{margin-top:24px}

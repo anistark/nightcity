@@ -13,3 +13,7 @@ build:
 # Build the site, then check that every internal link resolves.
 check: build
     node scripts/check-links.js
+
+# Bundle every scene for the screen savers into screensaver/build/web/.
+saver:
+    node scripts/saver-bundle.js
