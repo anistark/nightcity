@@ -28,6 +28,7 @@ Desktop.ini
 # Dependencies and builds
 node_modules/
 _site/
+.preview/
 dist/
 build/
 

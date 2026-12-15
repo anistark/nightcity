@@ -164,6 +164,8 @@ just serve
 
 Run `npm install` once (Node 24, from `.nvmrc`). `just serve` builds the site and serves it at http://localhost:8765 with Eleventy's dev server, rebuilding on every change and serving `404.html` for missing paths. `just build` builds once. `just check` builds and runs the link check. `just saver` bundles the scenes for the screen savers. Pages link to folders, so the built files don't open from disk.
 
+`just preview 14` serves pull request 14, or `just preview` with a commit, branch or tag serves that, at http://localhost:8766. It is a git worktree in `.preview/`, gitignored, so this checkout never changes and the recipe is still there to run `just preview exit`, which a plain checkout of an older commit would lose. It uses this checkout's `node_modules` and runs `npm ci` in the copy only when the lock file differs. Don't mix it up with `just previews`, which records the card clips.
+
 Before calling a change done, run `just check`. For a visual change, also check it in a browser at 375px, 1024px and 1600px wide: no sideways scroll, no console errors, and reduced motion still works.
 
 `404.njk` adds a `<base>` element pointing at the site root, so its relative links work at any missing path. On a `*.github.io` project site that root is the first path segment. While the page loads, the browser makes a few harmless early requests relative to the missing path before the base takes effect.

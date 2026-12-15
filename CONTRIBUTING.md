@@ -17,6 +17,8 @@ This builds the site and serves it at http://localhost:8765, rebuilding whenever
 
 Pages link to folders, like `rain-window/`, so opening the built files straight from disk doesn't work. Always use `just serve`.
 
+To look at a pull request before it is merged, `just preview 14` serves pull request 14 at http://localhost:8766, and `just preview` takes a commit, branch or tag the same way. The preview is a copy in `.preview/`, so your own checkout and any work in it are left alone, and `just serve` can run beside it. Stop the server with Ctrl-C, and `just preview exit` removes the copy. A preview runs the pull request's build on your machine, so read what it changes in `eleventy.config.js` and `package.json` first when you don't know the author.
+
 ## Layout
 
 ```
