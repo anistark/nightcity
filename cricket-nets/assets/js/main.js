@@ -17,7 +17,7 @@ function ease(a,b,x){
   const t=Math.max(0,Math.min(1,(x-a)/(b-a)));
   return t*t*(3-2*t);
 }
-const H=512, lane=4.3, eye=2.26, horizon=222;
+const H=512, lane=4.3, matHalf=1.19, eye=2.26, horizon=222;
 const scale=z=>32*27/(27-z);
 const X=(x,z)=>W/2+(x+.56-.041*z)*scale(z);
 const Y=(h,z)=>horizon+(eye-h)*scale(z);
@@ -334,7 +334,7 @@ function ground(){
     const mat=i?gradient(start,421,'#869e78','#a4c593','#849e76'):gradient(start,421,'#88965e','#bac787','#a5b574');
     for(let y=start;y<422;y++){
       const z=27-864*eye/(y-horizon);
-      const l=X(x-1.19,z),u=X(x+1.19,z);
+      const l=X(x-matHalf,z),u=X(x+matHalf,z);
       box(l-1,y,u-l+2,1,'#54693d');
       box(l,y,u-l,1,mat);
       if(y===start+1||y===421)box(l,y,u-l,1,'#616e40');
@@ -505,6 +505,8 @@ const pants=['#091125','#141c39','#243055','#44527a'];
 const stats={balls:0,hits:0,nets:0,wickets:0};
 let time=0,flash=null,billows=null;
 const ballRadius=.045;
+const onMat=b=>Math.abs(b.x)<matHalf+ballRadius;
+const stopped=b=>!b.vx&&!b.vz&&!b.vy&&b.h===ballRadius;
 function loose(x,z){
   return {x,z,h:ballRadius,vx:0,vy:0,vz:0};
 }
@@ -674,7 +676,7 @@ function batter(d){
   }
   if(c){
     // Meet the ball with the toe of the bat, then lift the blade on the way back.
-    const sweep=ease(c.tap-.23,c.tap+.23,time)-.5;
+    const sweep=(ease(c.tap-.23,c.tap+.23,time)-.5)*(c.sweep||1);
     const reach=ease(c.tap-.42,c.tap-.12,time)*(1-ease(c.tap+.12,c.tap+.52,time));
     gripX=mix(gripX,c.dx+6*sweep,reach);
     gripY=mix(gripY,-18-6*Math.abs(sweep),reach);
@@ -742,7 +744,7 @@ function bowler(d,z){
   const bowl=gather-recover,lean=fall-recover,coil=gather-high;
   const lineX=d.line-.18*fall-.6*ease(20,26,z)*(1-walk);
   const back=p?ease(p.at,p.at+1.15,t):0;
-  const offset=p?mix(mix(lineX,p.x,walk),p.x>0 ? .28 : -1,back):lineX-.5*walk;
+  const offset=p?mix(mix(lineX,p.x,walk),p.x>0?1.12:-1,back):lineX-.5*walk;
   const x=d.x+d.hand*offset;
   if(Math.abs(X(x,z)-W/2)>W/2+scale(z))return;
   const stop=p?p.at:turnAt;
@@ -901,9 +903,9 @@ function makeLane(i,hand,guard,t){
   const d={...delivery(r,i===0&&debugShot==='bowled'),r,x:lane*i,hand,guard,t,rattle:-2,shirt:shirt(),skin:choose(skins),
     kit:shirt(),tone:choose(skins),number:String(1+Math.floor(wardrobe()*99)),hair:choose(['band','curls','short']),
     balls:[],stock:i===0?6:3};
-  // A few balls caught in the slack of the net and one on the strip.
+  // Spares start in the grass between the mat and the nets.
   for(let j=0;j<d.stock;j++){
-    const x=j===0?-.6:j<3?1.85+.22*r():(r()<.5?1:-1)*(1.4+.65*r());
+    const x=j===0?-1.65:j<3?1.85+.22*r():(r()<.5?1:-1)*(1.4+.65*r());
     d.balls.push(loose(x,j===0?5+r()*5:j<3?j-1+r()*.8:3+(j-3)*4+r()*3));
   }
   return d;
@@ -914,7 +916,7 @@ const lanes=[main,other,makeLane(1,-1,-.43,.36),makeLane(2,1,.18,-1.7)];
 // Measure the gap from release to release, including the run back.
 function schedule(d){
   d.gap=d===main?6+2*d.r():6.6+4*d.r();
-  d.resetAt=2.15+.52*d.r();
+  d.resetAt=2.15+(d.shot==='block' ? .12 : .52)*d.r();
   d.due=time-d.t+d.gap-runUp;
 }
 for(const d of lanes)schedule(d);
@@ -982,8 +984,10 @@ function strike(d){
     }else if(d.shot==='flick'){
       speed=range(10,16);angle=range(.68,1.1);vy=range(.4,2.2);
     }else{
-      speed=d.shot==='drive'?range(13,21):range(2,7);
-      angle=range(-.48,.28);vy=range(-2,2);
+      // Take the pace off a block so the batter can reach it before the next run-up.
+      const block=d.shot==='block';
+      speed=block?range(1.05,1.56):range(13,21);
+      angle=range(-.48,.28);vy=range(-2,block?-.3:2);
     }
   }
   d.ball={x:d.aim,h:d.height,z:d.contact,vx:speed*Math.sin(angle),vz:speed*Math.cos(angle),
@@ -1012,20 +1016,27 @@ function collide(a,b){
   return true;
 }
 function travel(d,b,dt){
+  // The slack net and long grass catch the rebound beside the raised mat.
+  if(Math.abs(b.x)>matHalf){
+    const side=Math.sign(b.x);
+    b.vx=side*Math.max(side*b.vx,4*(matHalf+.18-Math.abs(b.x)));
+  }
   b.x+=b.vx*dt;b.z+=b.vz*dt;
   b.h+=(b.vy-gravity*dt*.5)*dt;b.vy-=gravity*dt;
   if(b.h<=ballRadius){
     b.h=ballRadius;
     b.vy=b.vy<-.48?-b.vy*.49:0;
     const speed=Math.hypot(b.vx,b.vz);
-    const drag=Math.abs(b.x)<1.19?1.55:2.4;
+    const drag=Math.abs(b.x)<matHalf?1.55:2.4;
     const friction=b.vy ? .93 : speed?Math.max(0,1-dt*drag/speed):0;
     b.vx*=friction;b.vz*=friction;
   }
   // A deflection off the top of a loose ball can reach the roof net.
   if(b.h>5.2){b.h=5.2;b.vy*=-.2;b.vx*=.5;b.vz*=.5;}
   if(b.z<=-.58&&b.z-b.vz*dt>-.58&&Math.abs(b.x)<.19&&b.h<.78){
-    b.vz*=-.38;b.vy=Math.abs(b.vy)*.4;
+    // A glancing blow sends the ball away from the stumps while the batter resets them.
+    b.vx=-Math.sign(b.x||1)*b.vz*.25;
+    b.vz*=-.19;b.vy=Math.abs(b.vy)*.4;
     d.rattle=time;
     if(b===d.ball&&b.hit===false&&!b.net&&!d.bowled){
       d.bowled={at:time,stump:Math.sign(b.x)*Math.round(Math.abs(b.x)/.13)};
@@ -1040,12 +1051,13 @@ function travel(d,b,dt){
     const side=Math.abs(b.x)>edge;
     b.x=Math.max(-edge,Math.min(edge,b.x));
     b.z=Math.max(-1.5,b.z);
-    if(d===main&&b===d.ball&&!b.net&&b.hit){
+    if(d===main&&b===d.ball&&!b.net&&b.hit&&!b.returned){
       stats.nets++;N.stats(stats);
       b.impact={at:time,x:b.x,z:b.z,h:b.h};
     }
     b.net=true;
-    b.vx*=side?-.14:.22;b.vz*=side ? .24 : -.16;b.vy*=.32;
+    b.vx=side?-.14*b.vx:-Math.sign(b.x||1)*b.vz*.22;
+    b.vz*=side ? .82 : -.06;b.vy*=.32;
     // A hard strike lifts the loose hem and rolls nearby balls out of the folds.
     const kick=Math.abs(side?b.vx:b.vz);
     if(kick>.7)for(const a of d.balls){
@@ -1058,45 +1070,35 @@ function travel(d,b,dt){
 function moveBalls(d,dt){
   // At top pace a ball can cross another in one tick. Resolve that part of play in smaller steps.
   const balls=d.balls;
-  const fast=d.t>=0&&d.t<d.arrive+dt||balls.some(b=>Math.abs(b.vx)+Math.abs(b.vz)>7);
+  const fast=d.t>=d.arrive&&d.t<d.arrive+dt||balls.some(b=>Math.abs(b.vx)+Math.abs(b.vz)>7);
   const n=fast?Math.ceil(dt*420):1,step=dt/n;
   for(let j=1;j<=n;j++){
     const t=d.t-(n-j)*step;
-    if(!d.ball&&t>=0&&t-step<d.arrive){
-      if(t>=d.arrive)strike(d);
-      else if(Math.abs(t-d.bounce)<.05){
-        const b=incoming(d,t);
-        b.vx=(d.aim-d.line-releaseX)/d.arrive;
-        b.vz=-d.pace*(t<d.bounce?1:.86);
-        b.vy=t<d.bounce?d.vy-gravity*t:d.up-gravity*(t-d.bounce);
-        if(balls.some(a=>collide(b,a))){
-          d.ball=b;balls.push(b);
-          if(d===main)N.log('The delivery clips a loose ball.');
-        }
-      }
-    }
+    if(!d.ball&&t>=d.arrive&&t-step<d.arrive)strike(d);
     for(let i=balls.length-1;i>=0;i--){
       const b=balls[i];
-      if(!b.vx&&!b.vy&&!b.vz&&b.h===ballRadius)continue;
-      travel(d,b,b===d.ball&&b.hit!==undefined?Math.min(step,t-d.arrive):step);
+      if(stopped(b))continue;
+      travel(d,b,b===d.ball?Math.min(step,t-d.arrive):step);
       // Beyond the bottom of the view, past the bowling crease.
       if(b.z>21.5&&(b.z>26.5||Y(b.h+ballRadius,b.z)>H+1)){balls.splice(i,1);continue;}
-      for(const a of balls)if(a!==b&&collide(b,a)&&d===main&&b===d.ball)N.log('Clips a spare ball and sends it rolling.');
+      for(const a of balls)if(a!==b&&collide(b,a)&&d===main&&b===d.ball&&!b.returned)N.log('Clips a spare ball and sends it rolling.');
     }
   }
 }
 
-// Work through the oldest reachable balls first. Leave the last shot where it came to rest.
-function collect(d,byBat){
-  if(d.clear||d.balls.length<=d.stock+(d.pickup&&!d.pickup.held?1:0))return;
+// Clear the strip first, then work through the oldest spares along the net.
+function collect(d,byBat,blocking){
+  if(d.clear||(!blocking&&d.balls.length<=d.stock+(d.pickup&&!d.pickup.held?1:0)))return;
   for(const b of d.balls){
-    if(b===d.ball||b.vx||b.vz||b.vy||b.h!==ballRadius)continue;
+    if(!stopped(b)||(blocking?b!==blocking:b===d.ball))continue;
     if(byBat){
       if(b.z>=9)continue;
-      const x=Math.min(1.75,b.x+.46),z=b.z-.24,dist=Math.hypot(x-.38,z);
+      const sweep=blocking?Math.sign(b.x||1):0;
+      const x=sweep?b.x-sweep*.46:Math.min(1.75,b.x+.46),z=b.z-.24,dist=Math.hypot(x-.38,z);
       const reach=.4+dist/4.75;
       if(d.t+2*reach>d.gap-.85)continue;
-      d.clear={b,x,z,dist,dx:32*(b.x-x),from:time,tap:time+reach,end:time+2*reach};
+      d.clear={b,x,z,dist,sweep,dx:32*(b.x-x),from:time,tap:time+reach,end:time+2*reach};
+      if(d.balls.length>d.stock+1)d.resetAt=d.t+2*reach+.18;
     }else{
       if(b.z<9)continue;
       const side=b.x<0?-1:1,x=b.x-side*.34;
@@ -1111,7 +1113,13 @@ function field(d,prev){
   // Wait for a missed delivery to clear the wicket before crossing the pitch.
   const ready=Math.max(.9,d.arrive+.13);
   if(!d.bowled&&prev<ready&&d.t>=ready)collect(d,false);
-  if(!d.bowled&&prev<d.resetAt&&d.t>=d.resetAt)collect(d,true);
+  if(!d.bowled&&d.t>=d.resetAt){
+    const blocking=d.balls.find(onMat);
+    if(!blocking||stopped(blocking)){
+      d.resetAt=Infinity;
+      collect(d,true,blocking);
+    }
+  }
   const p=d.pickup;
   if(p&&prev<p.at&&d.t>=p.at){
     const i=d.balls.indexOf(p.b);
@@ -1125,9 +1133,16 @@ function field(d,prev){
     c.swung=true;
     const b=c.b;
     if(Math.hypot(b.x-c.x,b.z-c.z)<.65&&b.h<.12){
-      b.vz=10.8+d.r()*1.7;b.vy=.75+d.r()*.85;
-      b.vx=(.7-b.x)*b.vz/(20-b.z);
-      if(d===main)N.log('The batter knocks a spare ball back.');
+      b.returned=true;
+      if(c.sweep&&d.balls.length<=d.stock+1){
+        b.vx=c.sweep*3.8;b.vz=1+d.r();b.vy=.4+d.r()*.4;
+        if(d===main)N.log('The batter taps the ball off the pitch.');
+      }else{
+        // Send excess balls back along the same side, clear of the run-up.
+        b.vz=16+d.r()*1.7;b.vy=3.7+d.r()*.9;
+        b.vx=(Math.sign(b.x||1)*1.7-b.x)*b.vz/((c.sweep?14:20)-b.z);
+        if(d===main)N.log('The batter knocks a spare ball back.');
+      }
     }
   }
   if(c&&time>=c.end)d.clear=null;
@@ -1137,6 +1152,7 @@ function update(dt){
   for(const d of lanes){
     const prev=d.t;
     d.t+=dt;
+    if(N.DEBUG&&prev<0&&d.t>=0)console.assert(!d.balls.some(onMat),'The mat must be clear at release.');
     if(d===main&&prev<0&&d.t>=0){
       stats.balls++;N.stats(stats);
       N.log(d.yorker?'A yorker at the toes.':d.shot==='pull'?'A bouncer!':d.shot==='flick'?'On the pads.':d.length<3.7?'Pitched right up.':'On a good length.');

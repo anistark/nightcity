@@ -18,7 +18,7 @@ Each ball has its own pace and landing spot on the mat. Gravity and the distance
 
 Some deliveries are yorkers aimed at the base of the stumps. If the ball beats the bat and hits the wicket, the struck stump bends back and the bails light up and spin away. The batter replaces them before the next run-up. The log counts wickets in the main lane.
 
-Each lane keeps its own loose balls between deliveries. A ball can glance off another, rattle the spring-loaded stumps or roll out past the camera. A hard hit shakes balls out of the folds of the net. Between deliveries the bowler can bend to pick up a spare, or the batter can walk over and knock one back. Both choose an older ball they have time to reach.
+Each delivery starts with a clear mat. After a soft block, the batter walks up and taps the ball into the grass beside the net or sends it back to the bowler's end. Loose balls stay along the sides, where a hard shot can scatter them or shake them out of the folds of the net. Between deliveries the bowler can pick up a spare and the batter can knock another back along the same side.
 
 Clouds drift across the moon and a train passes behind the water tanks. Two floodlights cast shadows across the pitch. A spare bat leans against a kit bag. On wider screens a basket of balls sits across the strip.
 
