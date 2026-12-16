@@ -12,7 +12,11 @@ Press `L` for the log, `H` to hide or show the controls and `F` for fullscreen. 
 
 The camera looks down the lane from behind the bowler. The mat, wickets and players are measured in metres from the batter. A wider window shows up to three more pairs practising at their own pace. The seed picks the shirt colours, helmets, jersey numbers, skin tones and hairstyles for the session. Only occupied lanes have wickets. The sky, skyline, court and mesh are drawn once on separate layers. A hit pulls a few rows of mesh out of line, then the strands spring back.
 
-The bowler releases a ball every 6 to 8 seconds, jogging back between deliveries. Each ball has its own pace and landing spot on the mat. Gravity and the distance to that spot give the ball its launch angle. Its speed after the bounce sets the height of the swing. The batter steps onto the front foot to drive a full ball, flicks one off the pads to leg or rocks back to pull a bouncer through square leg. A soft block can leave the ball on the mat. The batter in the net on the right plays left-handed.
+The bowler gathers into a short bound, braces on the front foot and swings a straight arm over the shoulder. The back leg comes through as the ball leaves the hand. The bowler jogs back between deliveries, with 6 to 8 seconds between releases.
+
+Each ball has its own pace and landing spot on the mat. Gravity and the distance to that spot give the ball its launch angle. Its speed after the bounce sets the height of the swing. The batter steps onto the front foot to drive a full ball, flicks one off the pads to leg or rocks back to pull a bouncer through square leg. A soft block can leave the ball on the mat. The batter in the net on the right plays left-handed.
+
+Some deliveries are yorkers aimed at the base of the stumps. If the ball beats the bat and hits the wicket, the struck stump bends back and the bails light up and spin away. The batter replaces them before the next run-up. The log counts wickets in the main lane.
 
 Each lane keeps its own loose balls between deliveries. A ball can glance off another, rattle the spring-loaded stumps or roll out past the camera. A hard hit shakes balls out of the folds of the net. Between deliveries the bowler can bend to pick up a spare, or the batter can walk over and knock one back. Both choose an older ball they have time to reach.
 
@@ -33,4 +37,6 @@ The shared Night City clock seeds the session. The run-up, line, length and shot
 
 ## Checking the scene
 
-Add `?speed=8` to speed up practice. With `?debug`, `window.CN` exposes `pause()`, `resume()`, `run(seconds)`, `step(seconds)`, `draw()`, `rebuild()`, `state()` and `fire(event)`. Use `CN.state().main.balls` to track individual balls across deliveries. Events are `delivery`, `practice`, `breeze`, `window`, `train` and `meteor`. Use `?debug&shot=drive`, `?debug&shot=flick`, `?debug&shot=pull` or `?debug&shot=block` to hold the choice of stroke and its matching delivery. The batter can still miss.
+Add `?speed=8` to speed up practice. With `?debug`, `window.CN` exposes `pause()`, `resume()`, `run(seconds)`, `step(seconds)`, `draw()`, `rebuild()`, `state()` and `fire(event)`. Use `CN.state().main.balls` to track individual balls across deliveries. Events are `delivery`, `practice`, `breeze`, `window`, `train` and `meteor`.
+
+Use `?debug&shot=bowled` to open with a yorker that bowls the batter, then let practice carry on normally. Use `?debug&shot=drive`, `?debug&shot=flick`, `?debug&shot=pull` or `?debug&shot=block` to hold the choice of stroke and its matching delivery. The batter can still miss.

@@ -502,26 +502,48 @@ const shirt=()=>kits.splice(Math.floor(wardrobe()*kits.length),1)[0];
 const white=['#526684','#98b9c7','#dbede2','#fffff1'];
 const wood=['#885329','#cc8c4a','#f6cd85','#fff1be'];
 const pants=['#091125','#141c39','#243055','#44527a'];
-const stats={balls:0,hits:0,nets:0};
+const stats={balls:0,hits:0,nets:0,wickets:0};
 let time=0,flash=null,billows=null;
 const ballRadius=.045;
 function loose(x,z){
   return {x,z,h:ballRadius,vx:0,vy:0,vz:0};
 }
 
+// The two bails spin free, bounce once, then go back on the stumps one at a time.
+function bail(side,t){
+  const flight=side<0?1.06:.82,land=side<0?-17:-1;
+  const lift=side<0?1.4:2.12;
+  const replace=ease(lift,lift+.37,t);
+  const u=Math.min(t/flight,1),bounce=Math.min(.24,Math.max(0,t-flight));
+  const y=-24*(1-u)-16*gravity*(t*flight*(1-u)+bounce*(.24-bounce));
+  return {x:mix(side*2.5,land,u*(1-replace)),y:mix(y,-24,replace),
+    angle:side*(Math.PI*3*u+.4*bounce/.24*(1-replace))};
+}
 function wicket(d){
   const a=X(d.x,-.67),b=Y(0,-.67),age=time-d.rattle;
-  // Spring-loaded practice stumps rock on a weighted base.
-  const tilt=age<1.5?Math.sin(23*age)*Math.exp(-3*age):0;
+  const t=d.bowled?time-d.bowled.at:Infinity;
+  const lit=t<.68;
   oval(a,b,8,1,'#3c492e99');
+  if(lit)glow(a,b-14,24,'#ff3a19');
   for(let j=-1;j<=1;j++){
-    const x=a+j*4,y=b-23+8*Math.abs(tilt);
-    line(x,b,x+9*tilt,y,'#a56515',3);
-    line(x-1,b-1,x+9*tilt-1,y,gold,2);
-    line(x+3*tilt-1,b-8,x+9*tilt-1,y,'#fffc8a');
+    const x=a+d.hand*j*4;
+    const knocked=d.bowled?.stump===j&&t<1;
+    const tilt=knocked?-1.37*(ease(0,.13,t)-ease(.44,.95,t)):
+      age<1.5 ? .34*Math.sin(23*age)*Math.exp(-3*age):0;
+    const dx=d.hand*23*Math.sin(tilt),dy=-23*Math.cos(tilt);
+    line(x,b,x+dx,b+dy,'#a56515',3);
+    line(x-1,b,x+dx-1,b+dy,lit?'#ff3d22':gold,2);
+    line(x+dx*.35-1,b+dy*.35,x+dx-1,b+dy,'#fffc8a');
+    if(j===0&&t>2.5)box(a+dx-5,b+dy-1,10,1,'#ffef71');
   }
-  box(a-5+9*tilt,b-24+8*Math.abs(tilt),10,1,'#ffef71');
   box(a-6,b-1,13,2,gold);
+  if(t<=2.5)for(const side of [-1,1]){
+    const p=bail(side,t),x=a+d.hand*p.x,y=b+p.y;
+    const dx=d.hand*2.5*Math.cos(p.angle),dy=2.5*Math.sin(p.angle);
+    if(t<1.1)glow(x,y,8,'#ff4718');
+    line(x-dx,y-dy,x+dx,y+dy,t<1.1?'#ff5928':gold,2);
+    line(x-dx,y-dy,x+dx,y+dy,'#fffbd7');
+  }
 }
 function yellow(x,z,h){
   const s=scale(z),a=X(x,z),b=Y(h,z),d=Math.max(1.9,s*ballRadius);
@@ -579,6 +601,9 @@ function batter(d){
   const finish=ease(0,pull ? .22 : .32,t),back=ease(.52,1.34,t);
   const active=wind*(1-back),hit=down*(1-back),follow=finish*(1-back);
   const tap=ease(-1.78,-1.49,t)*(1-ease(-1.4,-1.05,t));
+  const out=d.bowled?time-d.bowled.at:-1;
+  const reset=ease(.72,1.25,out)*(1-ease(2.5,2.94,out));
+  const look=ease(.04,.32,out)*(1-ease(.77,1.24,out));
   const c=d.clear;
   const walk=c?ease(c.from,c.tap,time)*(1-ease(c.tap,c.end,time)):0;
   const push=c?ease(c.tap-.3,c.tap,time)*(1-ease(c.tap,c.tap+.43,time)):0;
@@ -590,10 +615,10 @@ function batter(d){
   const stretch=plant*(1-.45*finish),front=-3-plant*d.step;
   const shift=pull?5*plant:drive?-6*stretch:0;
   const turn=(pull?5:flick?7:3)*follow;
-  const hx=-3+shift+turn+push*(c?.dx||0)*.4;
-  const hy=-39+breath+(pull?-2:drive?6:3)*stretch-4*follow;
+  const hx=-3+shift+turn+push*(c?.dx||0)*.4-7*reset;
+  const hy=-39+breath+(pull?-2:drive?6:3)*stretch-4*follow+17*reset;
   const batX=32*(d.target-.38);
-  player(x+hand*(c?mix(.38,c.x,walk):.38),c?c.z*walk:0);
+  player(x+hand*(c?mix(.38,c.x,walk):.38+.35*look),c?c.z*walk:0);
   g.scale(hand,1);
   // Back leg and planted front pad.
   for(const sign of [1,-1]){
@@ -601,10 +626,10 @@ function batter(d){
     const step=stepFoot(c?c.dist*walk:0,sign,.76);
     const reach=c?moving*step.along/Math.max(.1,c.dist):0;
     const foot=(lead?front:6+(pull?4*plant:0))+(c?32*reach*(c.x-.38):0);
-    const knee=(foot+sign*5)*.5-2-(lead&&drive?5:2)*stretch+turn*.6;
-    const y=(lead?(drive?4*plant:0)-3*Math.sin(plant*Math.PI):-1)
+    const knee=(foot+sign*5)*.5-2-(lead&&drive?5:2)*stretch+turn*.6-9*reset;
+    const y=(lead?(drive?4*plant:0)-3*Math.sin(plant*Math.PI):-1)-4*Math.sin(look*Math.PI)
       + (c?reach*c.z*3-7*moving*step.lift:0);
-    const ky=y-15+(lead&&drive?3*stretch:0);
+    const ky=y-15+(lead&&drive?3*stretch:0)+5*reset;
     limb(hx+sign*3,hy+14,knee,ky,6,pants);
     limb(knee,ky,foot,y-4,6,white);
     box(knee-3,ky-1,6,4,'#fcfff1');
@@ -616,7 +641,7 @@ function batter(d){
   box(hx-2,hy+9,11,1,'#526186');
   box(hx+5,hy-3,2,10,shirt[3]);
   const watch=ease(0,.24,t)*(1-ease(.57,1.23,t));
-  const head=hx-3+turn*.65+(flick||pull?3:-1)*watch+push*3;
+  const head=hx-3+turn*.65+(flick||pull?3:-1)*watch+push*3-3*look;
   oval(head,hy-8,5,6,ink);
   oval(head,hy-10,5,4,shirt[0]);
   box(head-4,hy-11,8,2,shirt[1]);
@@ -655,20 +680,32 @@ function batter(d){
     gripY=mix(gripY,-18-6*Math.abs(sweep),reach);
     bx=mix(bx,sweep,reach);by=mix(by,1-sweep*sweep,reach);
   }
+  // Hold the bat to one side and follow each bail with the free glove.
+  let leftX=gripX,leftY=gripY;
+  if(reset){
+    const first=bail(-1,out),second=bail(1,out),swap=ease(1.77,2.12,out);
+    leftX=mix(leftX,mix(first.x,second.x,swap)-12,reset);
+    leftY=mix(leftY,mix(first.y,second.y,swap)-2,reset);
+    gripX=mix(gripX,5,reset);gripY=mix(gripY,-19,reset);
+    bx=mix(bx,.4,reset);by=mix(by,.91,reset);
+  }
   for(const side of [-1,1]){
-    const elbow=mix(hx-7+side*6,(hx+gripX)*.5+side*6,hit);
-    const ey=mix(hy+6+side*2,(hy+gripY)*.5+side*4,hit);
+    const u=side<0?leftX:gripX,v=side<0?leftY:gripY;
+    const elbow=mix(hx-7+side*6,(hx+u)*.5+side*6,hit+reset);
+    const ey=mix(hy+6+side*2,(hy+v)*.5+side*4,hit+reset);
     limb(hx+side*4,hy,elbow,ey,5,shirt);
-    limb(elbow,ey,gripX,gripY+side*2,4,skin);
+    limb(elbow,ey,u,v+side*2,4,skin);
   }
   line(gripX-bx*5,gripY-by*5,gripX+bx*7,gripY+by*7,'#673327',2);
   limb(gripX+bx*6,gripY+by*6,gripX+bx*20,gripY+by*20,4,wood);
   line(gripX+bx*8,gripY+by*8,gripX+bx*11,gripY+by*11,'#d45132',2);
-  for(const j of [-2,2])oval(gripX+j*bx,gripY+j*by,3,2,'#effff1');
+  oval(leftX-2*bx*(1-reset),leftY-2*by*(1-reset),3,2,'#effff1');
+  oval(gripX+2*bx,gripY+2*by,3,2,'#effff1');
   zoom=1;g.restore();
 }
 
 const runUp=2,turnAt=1.28,followThrough=3.1,runStart=26.5;
+const releaseX=9/32,releaseHeight=65/32;
 function bowlerZ(d){
   const t=d.t,p=d.pickup;
   if(t<0)return d.release-t*d.run;
@@ -698,44 +735,105 @@ function bowler(d,z){
   const {t,kit,tone:skin,pickup:p}=d;
   const walk=p?ease(p.from,p.at,t):ease(.99,1.7,t);
   const scoop=p?ease(p.at-.37,p.at,t)*(1-ease(p.at,p.at+.41,t)):0;
-  const gather=ease(-.54,-.23,t),plant=ease(-.23,0,t),fall=ease(0,.27,t),recover=ease(.29,1.02,t);
-  const bowl=gather-recover,lean=fall-recover;
+  // The last stride depends on run-up speed. Zero is the instant the ball leaves the fingers.
+  const phase=t<0?t*d.run/5.3:t;
+  const gather=ease(-.68,-.43,phase),brace=ease(-.29,-.085,phase);
+  const high=ease(-.23,0,phase),fall=ease(0,.21,t),recover=ease(.22,.6,t);
+  const bowl=gather-recover,lean=fall-recover,coil=gather-high;
   const lineX=d.line-.18*fall-.6*ease(20,26,z)*(1-walk);
   const back=p?ease(p.at,p.at+1.15,t):0;
   const offset=p?mix(mix(lineX,p.x,walk),p.x>0 ? .28 : -1,back):lineX-.5*walk;
   const x=d.x+d.hand*offset;
   if(Math.abs(X(x,z)-W/2)>W/2+scale(z))return;
   const stop=p?p.at:turnAt;
-  const dist=p?d.release-p.startZ+p.dist*walk+(t>stop?z-p.z:0):
+  const distance=p?d.release-p.startZ+p.dist*walk+(t>stop?z-p.z:0):
     t<stop?d.release-z:d.release+z-2*(d.release-followThrough);
+  // Start the next running stride on the foot that comes through after release.
+  const dist=distance+1.18*fall;
   const stride=dist*Math.PI/1.28;
   const sway=Math.sin(stride),bob=1.55*Math.abs(sway)*(1-bowl)*(1-scoop);
   const cross=p?ease(p.from,p.from+.22,t)*(1-ease(stop,stop+.3,t)):0;
   const across=p?cross*(p.x-d.line+.18)/p.dist:0;
   const along=p?mix(t<stop?-1:1,(p.z-p.startZ)/p.dist,cross):mix(-1,1,walk);
-  const jump=2.5*Math.sin((gather-plant)*Math.PI);
+  const bound=Math.sin(Math.PI*ease(-.52,-.27,phase));
+  const jump=3.8*bound;
   player(x,z,jump+bob);
   g.scale(d.hand,1);
-  const shoulder=bowl*3-lean*9+sway*1.6*(1-bowl)+(p?p.side*6*scoop:0);
-  const y=-41+lean*8+22*scoop;
+  const shoulder=high-recover-3*coil-9*lean+sway*1.6*(1-bowl)+(p?p.side*6*scoop:0);
+  const y=-41+2*coil+9*lean+22*scoop;
+  const wind=ease(-.43,-.26,phase),swing=ease(-.12,.02,phase);
   for(const side of [-1,1]){
-    const step=stepFoot(dist,side,1.28);
+    const step=stepFoot(dist,side,1.28),front=side<0;
     const stretch=step.along*(1-bowl)*(1-scoop);
-    const foot=side*(4+lean*4+bowl*2+3*scoop)+32*stretch*across;
-    const depth=stretch*along;
-    const lift=Math.max(0,side*(16*lean-12*(gather-plant)))+step.lift*(1-bowl)*(1-scoop)*mix(12,8,walk);
+    const swingFoot=front?0:Math.sin(Math.PI*ease(-.09,.34,phase));
+    const foot=side*(4+3*scoop)+32*stretch*across+(front?-3*coil:7*swingFoot);
+    // Brace on the front heel while the trailing knee folds and swings past.
+    const plantZ=front?d.release-.54:d.release+1.3;
+    const depth=stretch*along+bowl*Math.max(-.8,Math.min(.78,plantZ-z));
+    const lift=front?14*(gather-brace):16*swingFoot;
     const groundY=bob+32*eye*depth/Math.max(1,27-z-depth);
-    const fy=groundY-lift;
-    if(lift+jump<2)oval(foot,groundY+jump,5,1,'#07142999');
-    const knee=side*4+lean*3+side*bowl*1.5+(foot-side*4)*.5+across*lift*.45;
+    const fy=groundY-lift-step.lift*(1-bowl)*(1-scoop)*mix(12,8,walk);
+    if(groundY-fy+jump<2)oval(foot,groundY+jump,5,1,'#07142999');
+    const knee=side*4+(foot-side*4)*.5+across*lift*.45+(front?-4*coil:4*swingFoot);
     limb(side*3,-26+14*scoop,knee,-14+fy*.44+6*scoop,7,pants);
     limb(knee,-14+fy*.44+6*scoop,foot,fy-4,5,pants);
     line(knee+side*2,-15+fy*.44+6*scoop,foot+side*2,fy-5,kit[3]);
     shoe(foot,fy,walk>.5?-1:side);
   }
+  const profile=Math.sin(walk*Math.PI)+.84*coil;
+  function arm(side){
+    const a=shoulder+side*(6-3*profile),ay=y+side*(3*coil-3*(high-recover)+6*lean);
+    const run=side*sway;
+    let ex=a+side*3,ey=y+9,wx=ex+side*(1-run*3),wy=ey+1+walk*7+run*6;
+    if(bowl>0){
+      // Bring both hands to the chest before the arms separate.
+      let u=shoulder+side*2,v=y-2;
+      if(side>0){
+        // Project the straight arm through the top of the arc without stopping at release.
+        const angle=Math.PI*(1-2*ease(-.26,.26,phase*d.pace/23));
+        const reach=a+2+14*Math.sin(angle)-15*ease(.1,.26,t);
+        u=mix(u,reach,wind);
+        v=mix(v,ay-20*Math.cos(angle),wind);
+      }else{
+        const pull=ease(-.24,-.025,phase);
+        u=mix(u,a-6,wind)+pull*7-10*fall;
+        v=mix(v,ay-17,wind)+pull*30-10*fall;
+      }
+      const bend=side>0?1-wind:1-wind+swing;
+      ex=mix(ex,(a+u)*.5+side*6*bend,bowl);
+      ey=mix(ey,(ay+v)*.5+8*bend,bowl);
+      wx=mix(wx,u,bowl);wy=mix(wy,v,bowl);
+    }
+    if(side<0&&d.bowled){
+      const age=time-d.bowled.at;
+      const cheer=ease(.1,.32,age)-ease(.56,.86,age);
+      ex-=6*cheer;ey-=9*cheer;wx-=4*cheer;wy=mix(wy,y-10,cheer);
+    }
+    if(p){
+      wx=mix(wx,side*11,scoop);
+      wy=mix(wy,side===p.side?-1.5:-7,scoop);
+      ex=mix(ex,side*13,scoop);ey=mix(ey,-10,scoop);
+    }
+    if(N.DEBUG&&side>0&&Math.abs(t)<1e-6){
+      console.assert(Math.hypot(wx-32*releaseX,wy-1+32*releaseHeight)<.01,'The ball must leave from the bowling hand.');
+    }
+    limb(a,ay,ex,ey,5,skin);
+    limb(a,ay,mix(a,ex,.53),mix(ay,ey,.53),6,kit);
+    limb(ex,ey,wx,wy,4,skin);
+    oval(wx,wy,2.3,2.5,skin[0]);
+    oval(wx-.3,wy-.3,1.9,2,skin[2]);
+    if((side===1&&t<0)||(p?.held&&p.side===side)){
+      oval(wx,wy-1,1.65,1.65,gold);
+      box(wx-.8,wy-2,1,.8,'#fffab3');
+    }
+  }
+  // Looking from behind, the bowling arm passes beyond the head on the way down.
+  const behind=t>.025&&t<.42;
+  if(behind)arm(1);
+  if(coil>.4)arm(-1);
   // Jersey folds follow the shoulders as the hips turn.
   for(let j=0;j<21;j++){
-    const f=j/20,u=shoulder*(1-f),w=7.1+Math.cos(f*5)*1.1-1.8*Math.sin(Math.PI*walk);
+    const f=j/20,u=shoulder*(1-f),w=7.1+Math.cos(f*5)*1.1-1.8*profile;
     const v=mix(y-3,-24+14*scoop,f);
     box(u-w-1,v,2*w+2,2,ink);
     box(u-w,v,2*w,1.5,kit[0]);
@@ -751,10 +849,10 @@ function bowler(d,z){
     jersey(d.number,d.hand*(shoulder*.72+5*walk),y+2);
     g.restore();
   }else if(walk>.6)box(shoulder-5,y+3,3,2,ice);
-  const head=shoulder-lean*4+2*Math.sin(Math.PI*walk);
+  const head=shoulder-lean*4+2*Math.sin(Math.PI*walk)-2*bowl;
   box(head-2,y-8,5,5,skin[1]);
   oval(head,y-9,4.6,6,ink);
-  const face=ease(.32,.76,walk),profile=Math.sin(walk*Math.PI);
+  const face=ease(.32,.76,walk);
   oval(head,y-9,4,5,skin[0]);
   if(face>0)oval(head+3*profile,y-8,4*face,4,skin[2]);
   for(const side of [-1,1])oval(head+side*4.2,y-8,.65,1.4,skin[1]);
@@ -770,56 +868,37 @@ function bowler(d,z){
     for(const side of [-1,1])box(head+profile*3+side*1.8-1,y-8.5,1.4,1.1,ink);
     box(head+profile*3-1.4,y-6,2.7,1,skin[0]);
   }
-  for(const side of [-1,1]){
-    const a=shoulder+side*(6-3*profile),ay=y+side*(lean*4-plant*3+recover*3);
-    const swing=side*sway;
-    let ex=a+side*3,ey=y+9,wx=ex+side*(1-swing*3),wy=ey+1+walk*7+swing*6;
-    const angle=side>0?Math.PI*(.93-.93*plant-.93*fall):Math.PI*(.08+.8*ease(-.32,-.05,t));
-    const reach=side>0?16-12*ease(0,.12,t):10;
-    const dx=side*Math.sin(angle)*reach,dy=-Math.cos(angle)*(side>0?21:15);
-    ex=mix(ex,a+dx*.55+(side<0?-4:0),bowl);ey=mix(ey,ay+dy*.48,bowl);
-    wx=mix(wx,a+dx,bowl);wy=mix(wy,ay+dy,bowl);
-    if(side<0)wx+=plant*bowl*2;
-    if(p){
-      wx=mix(wx,side*11,scoop);
-      wy=mix(wy,side===p.side?-1.5:-7,scoop);
-      ex=mix(ex,side*13,scoop);ey=mix(ey,-10,scoop);
-    }
-    limb(a,ay,ex,ey,5,skin);
-    limb(a,ay,mix(a,ex,.53),mix(ay,ey,.53),6,kit);
-    limb(ex,ey,wx,wy,4,skin);
-    oval(wx,wy,2.3,2.5,skin[0]);
-    oval(wx-.3,wy-.3,1.9,2,skin[2]);
-    if((side===1&&t<0)||(p?.held&&p.side===side)){
-      oval(wx,wy-1,1.65,1.65,gold);
-      box(wx-.8,wy-2,1,.8,'#fffab3');
-    }
-  }
+  if(coil<=.4)arm(-1);
+  if(!behind)arm(1);
   zoom=1;g.restore();
 }
 
-const gravity=9.81,releaseHeight=65/32;
-function delivery(r){
+const gravity=9.81;
+function delivery(r,previewWicket=false){
   // Keep the draw order fixed even when a stroke is forced in the debugger.
   const release=mix(16.6,17.4,r()),run=mix(5,5.6,r()),speed=r(),pitch=r(),bounceFactor=r();
   const width=r(),line=mix(-.58,-.48,r()),error=mix(-.104,.104,r()),stride=r();
-  const choice=shots[Math.floor(r()*shots.length)],shot=shots.includes(debugShot)?debugShot:choice;
+  const choice=shots[Math.floor(r()*shots.length)];
+  const shot=previewWicket?'drive':shots.includes(debugShot)?debugShot:choice;
   const drive=shot==='drive',flick=shot==='flick',pull=shot==='pull';
+  const yorker=previewWicket||(drive&&pitch<.22&&debugShot!=='drive');
   const pace=pull?mix(24,28,speed):mix(19,25,speed);
-  const length=pull?mix(7.2,7.85,pitch):drive?mix(2.3,3.7,pitch):mix(3.1,4.9,pitch);
-  const target=pull?mix(-.34,-.2,width):flick?mix(.07,.2,width):mix(-.32,-.16,width);
+  const length=yorker?1.45+pitch*.55:pull?mix(7.2,7.85,pitch):drive?mix(2.3,3.7,pitch):mix(3.1,4.9,pitch);
+  // A yorker is aimed at the base of the stumps and gives the batter less room for error.
+  const target=yorker?mix(-.22,-.16,width):pull?mix(-.34,-.2,width):flick?mix(.07,.2,width):mix(-.32,-.16,width);
+  const aim=previewWicket?-.06:yorker?-.1+error*.7:target+error;
   const step=drive?mix(8,11,stride):mix(4,7,stride);
   const contact=drive ? .95 : .48,bounce=(release-length)/pace;
   const vy=(ballRadius-releaseHeight)/bounce+gravity*bounce/2;
   const up=(gravity*bounce-vy)*(pull?mix(.74,.81,bounceFactor):mix(.55,.71,bounceFactor));
   const after=(length-contact)/(pace*.86);
-  return {shot,release,run,pace,length,bounce,vy,up,contact,arrive:bounce+after,
-    height:ballRadius+up*after-gravity*after*after/2,target,line,aim:target+error,step,
-    t:-runUp,ball:null,pickup:null};
+  return {shot,yorker,release,run,pace,length,bounce,vy,up,contact,arrive:bounce+after,
+    height:ballRadius+up*after-gravity*after*after/2,target,line,aim,step,
+    t:-runUp,ball:null,pickup:null,bowled:null};
 }
 function makeLane(i,hand,guard,t){
   const r=stream(324+i);
-  const d={...delivery(r),r,x:lane*i,hand,guard,t,rattle:-2,shirt:shirt(),skin:choose(skins),
+  const d={...delivery(r,i===0&&debugShot==='bowled'),r,x:lane*i,hand,guard,t,rattle:-2,shirt:shirt(),skin:choose(skins),
     kit:shirt(),tone:choose(skins),number:String(1+Math.floor(wardrobe()*99)),hair:choose(['band','curls','short']),
     balls:[],stock:i===0?6:3};
   // A few balls caught in the slack of the net and one on the strip.
@@ -829,7 +908,7 @@ function makeLane(i,hand,guard,t){
   }
   return d;
 }
-const main=makeLane(0,1,0,N.RM?-.055:-.78),other=makeLane(-1,1,.45,1.85);
+const main=makeLane(0,1,0,N.RM?-.02:-.78),other=makeLane(-1,1,.45,1.85);
 const lanes=[main,other,makeLane(1,-1,-.43,.36),makeLane(2,1,.18,-1.7)];
 
 // Measure the gap from release to release, including the run back.
@@ -884,7 +963,7 @@ function incoming(d,t=d.t){
   const a=t-bounce;
   const z=a<0?release-pace*t:length-pace*.86*a;
   const h=a<0?releaseHeight+vy*t-gravity*t*t/2:ballRadius+up*a-gravity*a*a/2;
-  return {x:mix(d.line+9/32,d.aim,t/arrive),z,h};
+  return {x:mix(d.line+releaseX,d.aim,t/arrive),z,h};
 }
 function strike(d){
   if(N.DEBUG){
@@ -948,7 +1027,13 @@ function travel(d,b,dt){
   if(b.z<=-.58&&b.z-b.vz*dt>-.58&&Math.abs(b.x)<.19&&b.h<.78){
     b.vz*=-.38;b.vy=Math.abs(b.vy)*.4;
     d.rattle=time;
-    if(d===main)N.log('Off the stumps!');
+    if(b===d.ball&&b.hit===false&&!b.net&&!d.bowled){
+      d.bowled={at:time,stump:Math.sign(b.x)*Math.round(Math.abs(b.x)/.13)};
+      if(d===main){
+        stats.wickets++;N.stats(stats);
+        N.log('Bowled! Both bails go flying.');
+      }
+    }else if(d===main)N.log('Off the stumps!');
   }
   const edge=lane/2-ballRadius;
   if(Math.abs(b.x)>edge||b.z< -1.5){
@@ -981,7 +1066,7 @@ function moveBalls(d,dt){
       if(t>=d.arrive)strike(d);
       else if(Math.abs(t-d.bounce)<.05){
         const b=incoming(d,t);
-        b.vx=(d.aim-d.line-9/32)/d.arrive;
+        b.vx=(d.aim-d.line-releaseX)/d.arrive;
         b.vz=-d.pace*(t<d.bounce?1:.86);
         b.vy=t<d.bounce?d.vy-gravity*t:d.up-gravity*(t-d.bounce);
         if(balls.some(a=>collide(b,a))){
@@ -1023,8 +1108,10 @@ function collect(d,byBat){
   }
 }
 function field(d,prev){
-  if(prev<.9&&d.t>=.9)collect(d,false);
-  if(prev<d.resetAt&&d.t>=d.resetAt)collect(d,true);
+  // Wait for a missed delivery to clear the wicket before crossing the pitch.
+  const ready=Math.max(.9,d.arrive+.13);
+  if(!d.bowled&&prev<ready&&d.t>=ready)collect(d,false);
+  if(!d.bowled&&prev<d.resetAt&&d.t>=d.resetAt)collect(d,true);
   const p=d.pickup;
   if(p&&prev<p.at&&d.t>=p.at){
     const i=d.balls.indexOf(p.b);
@@ -1052,7 +1139,7 @@ function update(dt){
     d.t+=dt;
     if(d===main&&prev<0&&d.t>=0){
       stats.balls++;N.stats(stats);
-      N.log(d.shot==='pull'?'A bouncer!':d.shot==='flick'?'On the pads.':d.length<3.7?'Pitched right up.':'On a good length.');
+      N.log(d.yorker?'A yorker at the toes.':d.shot==='pull'?'A bouncer!':d.shot==='flick'?'On the pads.':d.length<3.7?'Pitched right up.':'On a good length.');
     }
     moveBalls(d,dt);
     field(d,prev);
@@ -1200,6 +1287,10 @@ N.stats(stats);
 N.log('The bowler is on the way in.');
 N.run({update,draw,step:1/120,still:true});
 if(N.DEBUG){
+  for(const side of [-1,1]){
+    const home=bail(side,2.5);
+    console.assert(bail(side,.3).y< -24&&home.x===side*2.5&&home.y===-24,'A bail must lift and return to its slot.');
+  }
   const a=loose(0,0),b=loose(2*ballRadius,0);
   a.vx=10;
   console.assert(collide(a,b)&&b.vx>a.vx&&Math.abs(a.vx+b.vx-10)<1e-6,'A loose ball must take momentum from the shot.');
