@@ -1,0 +1,17 @@
+{
+  "tags": "scene",
+  "order": 25,
+  "added": "2026-12-17",
+  "author": "indivar0508",
+  "title": "Snorlax",
+  "description": "A sunny afternoon with Snorlax asleep in a meadow. Shadows drift across its belly as it breathes under a fruit tree.",
+  "ogTitle": "Snorlax | Night City",
+  "ogImage": "snorlax/assets/images/og.jpg",
+  "ogPath": "snorlax/",
+  "ogAlt": "Snorlax napping on the grass in dappled sunshine beside a basket of fruit",
+  "canvasLabel": "Snorlax lies on its back under a tree. Its belly rises and falls as leaf shadows sway in the sunlight. Fruit and flowers dot the grass.",
+  "share": "An afternoon nap with Snorlax. Mine began at {seed}.",
+  "stats": [["breaths","breaths."],["twitches","ear twitches."],["leaves","falling leaves."]],
+  "footTail": ". Tap the scene to hide this",
+  "card": "Snorlax naps in a patch of sunshine under a fruit tree. A leaf lands on its belly and rides each breath."
+}
