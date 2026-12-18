@@ -12,7 +12,9 @@ Press `L` for the log, `H` to hide or show the controls and `F` for fullscreen. 
 
 The page clock seeds the colours of the sky and scales, the position of the moon and the timing of the flight. A wave travels down the spine into the tail feathers. Each wing bends at the elbow and wrist, with the longest feathers trailing the stroke. On a warm current the dragon banks and glides. The sparks drift away from the spot where they left the tail.
 
-The lantern falls until the flame reaches it. As it warms, it picks up speed on the way up. The dragon turns to watch it go. Blinks, glides and shooting stars have their own timers.
+Lanterns arrive alone or in loose groups, some already glowing. The dragon follows one wick within reach. As the paper warms, the lantern rises and loose sparks can drift to a neighbouring wick. Others slip past in the air pushed down by the wings.
+
+The wind tilts the lanterns and tugs their tassels. Rising air lifts the lanterns and changes the dragon’s wingbeat. Blinks, glides and shooting stars have their own timers.
 
 The sky is painted once. Cloud banks and mountain ridges pass at different speeds. Each new peak gets its own stream from the same seed so changing the window size leaves the flight alone. Peaks are released once they pass out of sight.
 
@@ -27,4 +29,4 @@ The sky is painted once. Cloud banks and mountain ridges pass at different speed
 | `assets/images/logo.svg` and `assets/images/og.jpg` | Pixel icon and share preview |
 | `assets/images/card.gif` and `card-wide.gif` | Landing card clips with a still of each as `.webp` |
 
-Add `?speed=8` for a faster flight. With `?debug`, `LF.state()` reports the wing stroke, next lantern, counters and number of cached peaks. On the embed page, `nightcity.step(seconds)` advances the flight and draws one frame.
+Add `?speed=8` for a faster flight. With `?debug`, `LF.state()` reports the wing stroke, wind, current target, passing lanterns, counters and number of cached peaks. On the embed page, `nightcity.step(seconds)` advances the flight and draws one frame.

@@ -93,10 +93,11 @@ function layout(){
   scale=max(canvas.width/W,canvas.height/H);
   const narrow=smooth((944-W)/262),near=smooth((944-W)/129),tall=max(0,H-568);
   ox=W*.5-521-83*narrow;
-  oy=H*.8-444-tall*.202-32*near;
-  fire={x:max(ox+181,129+75*narrow),y:oy+453+near*min(260,190+tall*.085),s:1+.18*narrow};
+  const foreground=48*(1-smooth(tall/230));
+  oy=H*.8-444-tall*.202-32*near-foreground;
+  fire={x:max(ox+181,129+20*narrow),y:oy+453+near*min(260,190+tall*.085),s:1+.18*narrow};
   moon={x:W*moonU,y:H*moonV,r:min(W*.081,H*.083)};
-  horizon=H*.475;
+  horizon=H*.475-foreground*.5;
   land=layer('valley',valley);
   const bank=Math.floor((oy+411)*scale);
   grass=layer('bank',r=>{
@@ -447,64 +448,153 @@ function dragon(p,heat){
   g.restore();
 }
 
+// Charmander's run is in fractions of the clearing. Only the projection changes on a phone.
+const kid={u:rr(.43,.8),z:.45,dir:-1,act:'watch',until:rr(.42,1.42),start:0,
+  stride:0,pace:0,jump:0,reach:0,peek:-10,blink:-10,nextBlink:rr(.9,4),turn:-1};
+let breeze=0,nextBreeze=rr(2,9),gust;
+function play(act){
+  const k=kid;
+  k.act=act;k.start=t;
+  const rest=act==='watch'||act==='sit';
+  k.from=k.u;k.depth=k.z;
+  const across=k.u>.5?rr(.03,.36):rr(.62,.98);
+  if(rest)k.to=k.u;
+  else if(act==='help')k.to=.025;
+  else if(act==='hop')k.to=clamp(k.u+rr(-.15,.15));
+  else k.to=across;
+  k.end=rest?k.z:rr(.04,.94);
+  k.turn=rest||act==='help'?-1:Math.sign(k.to-k.u);
+  const speed=rr(.31,.62);
+  if(rest)k.duration=rr(1.65,4.9);
+  else if(act==='help')k.duration=2.24*wake.pace;
+  else if(act==='hop')k.duration=rr(.75,1.18);
+  else k.duration=.43+abs(k.to-k.from)/speed;
+  k.height=act==='hop'||act==='chase'?rr(22,59):0;
+  k.caught=act==='chase'&&chance(.41);
+  k.until=t+k.duration+(k.height?rr(.55,1.26):0);
+  if(act==='chase')N.log('Charmander bounds after a firefly.');
+}
+function playStep(dt){
+  const k=kid;
+  if(t>=k.nextBlink){
+    k.blink=t;k.nextBlink=t+1.4+expo(3.3);
+  }
+  if(t>=k.until&&k.act!=='help'){
+    const action=k.act==='watch'||k.act==='sit'?pick(['run','chase','chase','hop']):
+      pick(['watch','sit','chase','run','hop','watch']);
+    play(action);
+  }
+  if(!k.duration)return;
+  const f=clamp((t-k.start)/k.duration);
+  const u=smooth(f),old=k.u;
+  k.u=mix(k.from,k.to,u);k.z=mix(k.depth,k.end,u);
+  k.dir+=(k.turn-k.dir)*(1-Math.exp(-dt*11));
+  k.pace=(k.u-old)/dt;
+  k.stride+=abs(k.u-old)*31;
+  // Take off just before reaching the insect, then compress on landing.
+  const flight=clamp(1+(f-1)*k.duration/.61);
+  const jump=k.height*4*flight*(1-flight);
+  if(k.jump>0&&f===1){
+    k.landed=t;counts.jumps++;N.stats(counts);
+    if(!wake&&chance(.51))k.peek=t;
+    if(k.caught)N.log('The firefly sits on Charmander for a moment.');
+  }
+  k.jump=jump;
+  k.reach=k.height?pulse(f,.44,.85,1,1.25)*(1-smooth((t-k.start-k.duration)/.37)):0;
+}
+function littlePose(p){
+  const k=kid,near=smooth((944-W)/129);
+  const s=.84+.065*k.z+.29*near;
+  const left=max(ox+371,fire.x+114*fire.s+63),right=min(W-106*s,ox+852);
+  const x=mix(left,right,k.u);
+  const y=mix(oy+557+19*k.z,min(H-42,fire.y+46+(.48-k.u)*155+43*k.z),near);
+  const age=t-k.start,after=age-(k.duration||0);
+  const sit=k.act==='sit'?pulse(age,0,.39,k.duration-.42,k.duration):0;
+  const speed=clamp(abs(k.pace)*1.6);
+  const hop=clamp(k.jump/32);
+  const bounce=(1-hop)*speed*sin(k.stride)**4*7;
+  const squash=k.landed?pulse(t-k.landed,0,.08,.1,.31)*8:0;
+  const h=y+s*(17*sit+squash-k.jump-bounce);
+  const help=wake?.child?pulse(p.a,3.77,4.35,4.6,5.04):0;
+  const gaze=k.act==='chase'?1-smooth(after/.84):k.act==='watch'?.65:0;
+  const look=.13*k.dir*gaze+.28*k.dir*help+.038*sin(t*3);
+  return {x,y,h,s,sit,speed,hop,help,look,left,right};
+}
+
 // The fire burns at a different rate after every breath of flame.
-const counts={wakes:0,kindled:0,visits:0};
-let fuel=.65,burn=rr(.074,.107),wake,moth,visit=Infinity;
+const counts={wakes:0,kindled:0,visits:0,jumps:0,helps:0};
+let low=rr(.32,.44),fuel=.65,burn=rr(.074,.107),wake,moth,visit=Infinity;
 let lungs=0,period=rr(3,5),depth=rr(4,7);
 function update(dt){
   t+=dt;
+  if(t>=nextBreeze){
+    gust={start:t,span:rr(1.6,6.2),force:pick([-1,1])*rr(.32,1.13)};
+    nextBreeze=t+gust.span+expo(6);
+  }
+  const air=gust?(t-gust.start)/gust.span:1;
+  breeze=.29*(noise(t*.58)-.5)+(gust?gust.force*pulse(air,0,.33,.49,1):0);
+  playStep(dt);
   lungs+=dt/period;
   if(lungs>=1){
     lungs--;
     period=rr(3.1,5.4);depth=rr(4,9);
   }
-  fuel=max(.12,fuel-burn*dt);
-  if(!wake&&fuel<.39){
-    wake={start:t,pace:rr(.93,1.27),height:rr(97,125),yawn:counts.wakes===0||chance(.56),fed:false};
+  fuel=max(.12,fuel-burn*dt*(1+.47*abs(breeze)));
+  if(!wake&&fuel<low){
+    const child=!kid.jump&&kid.reach<.3&&chance(.39);
+    wake={start:t,pace:rr(.89,1.29),height:rr(91,132),child,yawn:!child&&chance(.62),fed:false};
+    if(child)play('help');
     counts.wakes++;N.stats(counts);
-    N.log('The fire is low. One eye opens.');
+    N.log(child?'Charmander hurries over to the embers.':'The fire is low. One eye opens.');
   }
   if(wake){
     const a=(t-wake.start)/wake.pace;
     if(!wake.fed&&a>=4.84){
       wake.fed=true;
-      burn=rr(.014,.024);
+      burn=rr(.011,.026);
+      low=rr(.25,.45);
+      if(wake.child)counts.helps++;
       counts.kindled++;N.stats(counts);
-      N.log('A sleepy puff lights the logs.');
-      visit=t+rr(7,12);
+      N.log(wake.child?'A little flame catches in the kindling.':'A sleepy puff lights the logs.');
+      visit=t+rr(6,19);
     }
-    if(wake.fed)fuel=min(1,fuel+dt*max(0,5.69-a)*2.95);
+    if(wake.fed)fuel=min(1,fuel+dt*max(0,5.69-a)*(wake.child?2.1:3.1));
+    if(a>6.1&&kid.act==='help')play(pick(['watch','run','hop']));
     if(a>9.7){
       wake=null;
       N.log('Chin back on paws.');
     }
   }
   if(t>=visit&&!wake&&fuel>.595){
-    moth={start:t,up:rr(80,169),drift:rr(-128,115)};
+    const perch=chance(.63);
+    moth={start:t,up:rr(80,169),drift:rr(-128,115),perch,pace:rr(.72,1.22)};
     visit=t+11+expo(18);
-    N.log('A moth has found a warm perch.');
+    N.log(perch?'A moth finds a warm perch.':'A moth circles the sleeping dragon.');
     counts.visits++;N.stats(counts);
   }
-  if(moth&&t-moth.start>6.8)moth=null;
+  if(moth&&t-moth.start>6.8*moth.pace)moth=null;
+  if(N.DEBUG)console.assert(kid.u>=0&&kid.u<=1&&kid.jump>=0&&(!wake?.child||wake.fed||kid.act==='help'),
+    'Charmander must stay in the clearing and reach the embers before lighting them');
   if(N.DEBUG)console.assert(counts.wakes-counts.kindled===(wake&&!wake.fed?1:0)&&fuel>=.12&&fuel<=1,
     'Each wake should light the fire exactly once');
 }
 function pose(){
   const a=wake?(t-wake.start)/wake.pace:-1;
-  const m=moth?t-moth.start:-1;
-  const lift=pulse(a,.8,3.1,6.1,9.5);
-  const peek=pulse(m,2.37,3.45,4.16,5.27);
+  const m=moth?(t-moth.start)/moth.pace:-1;
+  const lift=pulse(a,.8,3.1,6.1,9.5)*(wake?.child ? .23 : 1);
+  const glance=max(pulse(t-kid.peek,0,.36,.74,1.75),wake?.child?lift*4:0);
+  const peek=max(pulse(m,2.37,3.45,4.16,5.27),wake?0:glance);
   const yawn=wake?.yawn?pulse(a,2.44,3.42,3.53,4.11):0;
-  const puff=pulse(a,4.04,4.31,4.55,4.93);
+  const puff=wake?.child?0:pulse(a,4.04,4.31,4.55,4.93);
   const stretch=.51*yawn+.1*peek;
   const breath=depth*(.5-.5*cos(lungs*2*PI))+stretch*12;
   const blink=pulse(a,1.02,1.24,1.3,1.68)+pulse(a,4.59,4.84,5.07,5.65);
   const eye=(.44*pulse(a,0,1.14,7.74,9.08)+.47*pulse(a,1.16,2.73,5.82,7.53))*
     (1-blink)*(1-yawn)+.54*peek;
-  const nod=pulse(a,3.8,4.43,4.8,5.94);
+  const nod=wake?.child?0:pulse(a,3.8,4.43,4.8,5.94);
   const sway=noise(17+t*.52)-.5;
   return {
-    a,m,lift,eye,breath,stretch,look:2*noise(t*1.35)-1,jaw:yawn+.57*puff,
+    a,m,lift,eye:clamp(eye),breath,stretch,look:mix(2*noise(t*1.35)-1,2+3*kid.u,glance),jaw:yawn+.57*puff,
     x:455-10*lift+10*yawn-10*nod+4*sway,
     y:352-(wake?wake.height*lift:0)-3*peek-breath*(.28+lift*.4)+16*nod,
     tilt:-.173*lift+.27*yawn-.154*nod+.014*sway+.026*peek,
@@ -513,10 +603,10 @@ function pose(){
 }
 
 // A moving bend travels from the base of each tongue to its tip.
-function flame(x,y,width,height,seed){
+function flame(x,y,width,height,seed,pace=0){
   place(x,y);
   const time=t*4.9+seed;
-  const wind=noise(t*.91+seed)-.5;
+  const wind=.73*breeze+.52*(noise(t*.91+seed)-.5)-.8*pace;
   glow(0,-height*.35,height*1.18,'#ff5b046e');
   glow(0,-height*.27,width*1.7,'#ff7b1288');
   const colors=['#ff411b','#ff9320','#ffdf3b','#fff99f','#ffffda'];
@@ -538,7 +628,7 @@ function flame(x,y,width,height,seed){
       g.quadraticCurveTo(b,w*.53,b-w*.41,0);g.fill();
     }
   }
-  for(let i=0;i<17;i++){
+  for(let i=0;i<(width<12?6:17);i++){
     const j=i*31+seed;
     const a=(t*(.58+noise(j)*.64)+noise(j+3))%1;
     const u=(noise(j+5)-.5)*width*1.93+sin(t*3+j)*width*.2+a*wind*height*.75;
@@ -589,7 +679,7 @@ function camp(heat){
   for(let i=0;i<17;i++){
     const u=(t*.29+i/17)%1;
     g.globalAlpha=sin(u*PI)*.14;
-    const x=sin(u*8+t*1.63)*16*u+u*82*(noise(85+t*.42)-.6);
+    const x=sin(u*8+t*1.63)*16*u+u*(110*breeze+82*(noise(85+t*.42)-.6));
     glow(x,-41-221*u,17+45*u,'#bfafd077');
   }
   g.globalAlpha=1;
@@ -610,10 +700,126 @@ function camp(heat){
 function snout(p,x,y){
   return {x:ox+p.x+x*cos(p.tilt)-y*sin(p.tilt),y:oy+p.y+x*sin(p.tilt)+y*cos(p.tilt)};
 }
-function kindle(p){
+function smallEye(x,y,width,blink,gaze){
+  place(x,y);
+  if(blink>.73){
+    shape(null,'M-7 2 Q0 -4 7 2',ink,2.3);
+  }else{
+    g.scale(width,1-blink);
+    oval(ink,0,0,8.3,15.4);
+    oval('#fff8e6',0,0,7.4,14.1);
+    oval('#181728',gaze,-.1,6.65,14.3);
+    shape('#18737a','M-6 4 Q0 12 6 4 Q6 14 0 14 Q-5 14 -6 4Z');
+    oval('#5fe3d2',1,10,4,1.5,-.24);
+    oval('#fff',-2,-6,3.1,6);
+    oval('#fffde0',3,5,1.3);
+  }
+  g.restore();
+}
+function smallHead(b){
+  const k=kid,d=k.dir;
+  place(4*d,-101-b.speed*2+sin(t*3)*1.1,1,-b.look);
+  const face='M-38 3 C-38 -25 -22 -43 0 -43 C23 -43 38 -25 38 3 Q44 29 1 35 Q-44 29 -38 3Z';
+  shape(gradient(-44,79,['#ffa442','#f67928','#ec6429','#ad3c2d']),face,ink,2.1);
+  shape('#8b303953','M22 -34 Q54 9 12 31 Q43 23 37 3 Q36 -21 22 -34Z');
+  shape(null,'M-36 -6 Q-32 -38 -5 -41 Q7 -43 15 -38',rim,2.45);
+  oval('#ffd278',-22,-26,7.3,2.35,-.68);
+  g.translate(9*d,0);
+  const blink=max(pulse(t-k.blink,0,.066,.11,.22),b.help*.98,b.sit*.18);
+  for(const side of [-1,1]){
+    const far=side*d;
+    smallEye(side*(22-2*far),-2+far,1-.24*far,blink,d);
+    oval('#f56b36',side*20,14,6.5,2.6);
+    oval('#76332d',d*4+3*side,11,.83,1.63,side*.46);
+  }
+  if(b.help>.55){
+    oval(ink,-6,21,7.4,5.3);
+    oval('#ffd073',-6,21,5.7,4.1);
+    g.restore();
+    return;
+  }
+  const happy=5+b.speed*4+k.reach*9;
+  shape('#612035',`M-21 15 Q-1 25 21 15 Q1 ${24+happy*1.54} -21 15Z`,ink,1.5);
+  shape('#fa8880',`M-10 21 Q0 20 10 21 Q1 ${24+happy*.87} -10 21Z`);
+  shape('#fff7d6','M-17 17 L-13 23 L-11 19Z M17 17 L14 23 L11 19Z',ink,.72);
+  g.restore();
+}
+function smallFoot(x,y,tilt,far){
+  place(x,y,1,tilt);
+  shape(far?'#a53b2b':'#f77e2c','M-13 -14 Q-15 -36 1 -38 Q14 -38 13 -17 L18 -6 Q19 2 -14 0Z',ink,1.8);
+  shape('#b3442c','M-12 -21 Q-3 -5 11 -14 L16 -6 L-12 -5Z');
+  for(let i=-1;i<=1;i++){
+    place(8*i,-5,1,.22*i);
+    shape('#ffefd4','M-5 1 Q-1 -8 3 -1 L6 5 L-4 5Z',ink,1.15);
+    g.restore();
+  }
+  g.restore();
+}
+function smallArm(side,swing){
+  place(side*19,-68,1,side*swing);
+  g.scale(side,1);
+  shape(gradient(-9,40,['#ffaf47','#f67827','#c44b26']),
+    'M-7 -5 Q6 -15 15 2 L26 21 L23 21 L25 27 L21 26 L19 30 Q1 28 -7 9',ink,1.68);
+  shape('#b5472d','M-3 10 Q4 23 18 25 L19 29 Q7 27 -3 10Z');
+  shape(null,'M1 -8 Q8 -8 12 0',honey,2);
+  g.restore();
+}
+function charmander(b){
+  const k=kid,d=k.dir;
+  const step=sin(k.stride),stride=clamp(abs(k.pace)*3.1)*(1-b.hop);
+  const lean=.21*k.pace+.052*sin(t*1.68)-b.help*.13;
+  const tail=-d*67-11*k.pace+6*sin(t*3.5),tip=-52-10*sin(t*3.3)-8*k.reach;
+  const drop=(b.h-b.y)/b.s;
+  place(b.x,b.y,b.s);
+  oval('#0f0a22a0',-tail*.06,1,44-11*b.hop,8-2*b.hop);
+  glow(tail,3,49,'#ff752d53');
+  g.translate(0,drop);
+  const hind=d>0?-1:1;
+  shape(gradient(tip,55,['#ffaf35','#f57921','#bd4330']),
+    `M0 -42 Q${tail*.77} -9 ${tail-4*d} ${tip} L${tail+4*d} ${tip} Q${tail*.91} 0 0 -13Z`,ink,1.8);
+  shape('#ffda68',`M0 -20 Q${tail*.85} -8 ${tail} ${tip} Q${tail*.88} -3 0 -14Z`);
+  flame(tail,tip,9.4,32+8*b.speed+8*noise(t*4),41,k.pace);
+  function foot(side){
+    const lift=max(0,side*cos(k.stride))*stride;
+    const x=side*(15+19*d*step*stride);
+    const y=-16*lift-6*b.hop-17*b.sit;
+    smallFoot(x,y,side*(b.hop*.33+b.sit*.41)-d*.44*lift,side===-hind);
+  }
+  foot(-hind);
+  place(0,-37,1,lean);g.translate(0,37);
+  const wave=step*stride*.88;
+  smallArm(-hind,-.28-wave-.59*b.hop-1.12*k.reach+b.sit*.38);
+  shape(gradient(-86,78,['#bf492b','#fa832a','#db5927']),
+    'M-16 -86 Q-20 -69 -29 -46 Q-40 -13 0 -11 Q42 -13 29 -46 Q21 -69 16 -86Z',ink,1.9);
+  place(7*d,-40);
+  shape(gradient(-33,62,['#ffce57','#ffed97','#e9a94d']),
+    'M-20 15 C-22 -3 -9 -31 0 -31 C11 -31 22 1 18 15 Q12 28 0 28 Q-13 27 -20 15Z','#92352a',1.15);
+  g.restore();
+  smallArm(hind,-.32+wave-.53*b.hop-1.29*k.reach+b.sit*.46);
+  smallHead(b);
+  g.restore();
+  foot(hind);
+  g.restore();
+  if(k.act==='chase'){
+    const f=clamp((t-k.start)/k.duration);
+    const after=t-k.start-k.duration;
+    // The firefly gets a head start. Sometimes it settles on the head.
+    const land=k.caught?smooth((after+.56)/.38):0;
+    const route=mix(k.from,k.to,smooth(f+.21));
+    const flyX=mix(b.left,b.right,route)+b.s*(47*k.turn+17*sin(t*6)+26*breeze);
+    const flyY=b.y-b.s*(79+51*sin(t*4)+105*f+123*max(0,after));
+    const x=mix(flyX,b.x+d*b.s*11,land);
+    const y=mix(flyY,b.h-144*b.s,land);
+    g.globalAlpha=smooth(f*5)*(1-smooth(after/(k.until-k.start-k.duration)));
+    glow(x,y,22,'#dcff52ba');oval('#fffeb1',x,y,3.4,2.8);
+    g.globalAlpha=1;
+  }
+}
+
+function kindle(p,b){
   const u=(p.a-4.19)/.65;
   if(u<0||u>1.69)return;
-  const start=snout(p,-135,32);
+  const start=wake.child?{x:b.x-30*b.s,y:b.h-82*b.s}:snout(p,-135,32);
   const x=fire.x,y=fire.y-27;
   for(let k=0;k<3;k++){
     g.strokeStyle=['#ff5418','#ffbf23','#fffdb1'][k];
@@ -623,8 +829,8 @@ function kindle(p){
       if(a<0||a>1)continue;
       const f=sin(PI*a),r=(4+19*a)*(1+.23*sin(16*a+t*13))*
         pulse(a,-.06,.09,.82,1.06)*(1-.31*k);
-      const px=mix(start.x,x,a)+f*(sin(a*10+t*5)*9-31);
-      const py=mix(start.y,y,a**1.28)+f*(sin(17*a+10*t)*5-19);
+      const px=mix(start.x,x,a)+f*(sin(a*10+t*5)*9-31+16*breeze);
+      const py=mix(start.y,y,a**1.28)+f*(sin(17*a+10*t)*5-(wake.child?49:19));
       if(k===0){
         if(i%3===0)glow(px,py,4*r,'#ff651556');
         if(i%4===0){
@@ -639,7 +845,7 @@ function kindle(p){
       last={x:px,y:py};
     }
   }
-  glow(start.x,start.y,max(1,pulse(u,0,.17,.52,.84)*104),'#ffba479e');
+  glow(start.x,start.y,max(1,pulse(u,0,.17,.52,.84)*(wake.child?52:104)),'#ffba479e');
 }
 // A slow screen can afford more motion with fewer pixels. Keep world coordinates unchanged.
 let sampleStart,frames=0;
@@ -651,7 +857,7 @@ function draw(){
       layout();
     }
   }
-  const p=pose();
+  const p=pose(),b=littlePose(p);
   const heat=fuel*(.83+.29*noise(41+t*7));
   g.resetTransform();g.drawImage(land,0,0);
   g.scale(scale,scale);g.lineCap='round';g.lineJoin='round';
@@ -674,9 +880,12 @@ function draw(){
   glow(ox+300,oy+376,234,'#ff971a55');
   g.globalAlpha=1;
   camp(heat);
-  kindle(p);
+  if(!wake?.child)kindle(p,b);
   visitors(p);
   g.resetTransform();g.drawImage(grass,0,canvas.height-grass.height);
+  g.scale(scale,scale);
+  charmander(b);
+  if(wake?.child)kindle(p,b);
 }
 
 const flies=Array.from({length:32},()=>({x:rr(0,1),y:rr(0,1),phase:rr(0,150),speed:rr(.38,1.4)}));
@@ -685,7 +894,7 @@ function visitors(p){
     const a=f.phase+f.speed*t;
     const k=sin(a);
     if(k<.28)continue;
-    const x=W*f.x+66*(noise(a*.35)-.5);
+    const x=W*f.x+32*f.y*breeze+66*(noise(a*.35)-.5);
     const y=mix(horizon,H,f.y)+26*sin(a*.81);
     const d=Math.hypot(x-ox-p.x,y-oy-p.y);
     g.globalAlpha=(k-.28)*.83*smooth((d-93)/104);
@@ -706,8 +915,8 @@ function visitors(p){
   }
   if(!moth)return;
   const a=p.m;
-  const land=pulse(a,0,2.1,3.65,6.8);
-  const x=nose.x+(1-land)*(moth.drift+cos(5*a)*48);
+  const land=pulse(a,0,2.1,3.65,6.8)*(moth.perch?1:.68);
+  const x=nose.x+(1-land)*(moth.drift+cos(5*a)*48+breeze*78);
   const y=nose.y-5-(1-land)*(moth.up+28*sin(4*a));
   place(x,y);
   g.globalAlpha=pulse(a,0,.48,6,6.8);
@@ -721,7 +930,7 @@ function visitors(p){
   g.restore();
 }
 
-if(N.DEBUG)window.CZ={draw,state:()=>({t,fuel,burn,period,lungs,wake,moth,visit,counts,pose:pose()})};
+if(N.DEBUG)window.CZ={draw,state:()=>({t,fuel,burn,period,lungs,wake,moth,visit,counts,kid,breeze,pose:pose()})};
 layout();
 addEventListener('resize',()=>{layout();draw();});
 N.stats(counts);

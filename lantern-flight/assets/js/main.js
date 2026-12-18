@@ -273,7 +273,7 @@ const feathers=[[10,-46],[18,-58],[27,-68],[36,-79],[46,-88],[57,-95],[69,-105],
                 [81,-109],[93,-106],[106,-99],[116,-88],[124,-73],[129,-56],[130,-38]];
 function wing(far){
   const depth=far?1:-1;
-  const bank=.17+(1-power)*(.21+.09*sin(swim));
+  const bank=.17+.092*wind+(1-power)*(.21+.09*sin(swim));
   const fore=far?'#6e254a':red,mid=far?'#b2394a':flame,edge=far?'#ff8551':gold;
   const fold=max(0,-sin(beat))*power;
   // Project a point at a distance along the wing and a sweep behind its leading edge.
@@ -475,7 +475,7 @@ function face(snap,open){
   g.restore();
 }
 
-function lantern(x,y,heat,tilt){
+function lantern(x,y,heat,tilt,paper='#c05652'){
   g.save();g.translate(round(x),round(y));g.rotate(tilt);
   if(heat>0){
     g.globalAlpha=heat;
@@ -484,7 +484,7 @@ function lantern(x,y,heat,tilt){
   g.globalAlpha=1;
   const c=heat>.3?'#c3422b':'#542842';
   poly(c,-8,-7,-6,-10,6,-10,8,-7,7,5,4,9,-4,9,-7,5);
-  poly('#c05652',-7,-7,-5,-9,5,-9,7,-7,5,5,3,8,-3,8,-5,5);
+  poly(paper,-7,-7,-5,-9,5,-9,7,-7,5,5,3,8,-3,8,-5,5);
   g.globalAlpha=heat;
   poly(gradient(-10,19,['#fb5936','#ffab37','#fff6a2']),-7,-7,-5,-9,5,-9,7,-7,6,5,3,8,-3,8,-6,5);
   box('#ffdb60',-4,-5,8,10);
@@ -513,7 +513,7 @@ function driftLights(){
       box('#fe8b52',x-1,y-1,3,3);box('#fff6b1',x,y,1,2);
     }else{
       const d=70*l.size;
-      g.save();g.translate(x,y);g.rotate(.18*sin(t*1.5+l.phase));
+      g.save();g.translate(x,y);g.rotate(.21*wind+.18*sin(t*1.5+l.phase));
       g.drawImage(bright,-d/2,-d/2,d,d);g.restore();
     }
     g.globalAlpha=1;
@@ -522,7 +522,7 @@ function driftLights(){
 function breath(x,y,u,v,age){
   const first=smooth((age-.15)/.53),last=smooth((age+.6)/.6);
   if(first>=last)return;
-  const pt=f=>[mix(x,u,f),mix(y,v,f)+sin(f*PI)*(4*sin(t*14-6*f)-6)];
+  const pt=f=>[mix(x,u,f),mix(y,v,f)+sin(f*PI)*(4*sin(t*14-6*f)-6-6*wind)];
   const [tx,ty]=pt(last);
   for(let i=0;i<14;i++){
     const f=(t*1.37+i*.67)%1;
@@ -552,25 +552,105 @@ function breath(x,y,u,v,age){
 
 let travel=0,swim=rr(-.8,.8),beat=rr(.08,.53),power=1;
 let blinkUntil=-1,glideUntil=0,nextGlide=rr(2,6),nextStar=expo(6),nextBlink=expo(3);
-const counts={lit:0,glides:0,stars:0},stars=[];
-function coldLamp(when){
-  return {when,y:rr(-12,34),v:rr(31,44),rise:rr(67,87),lit:false};
+const counts={lit:0,glides:0,stars:0,shared:0},stars=[],lamps=[];
+let lamp=null,nextGroup=rr(4,9),wind=0,draft=0;
+function launch(first=false){
+  const n=pick([1,1,2,2,N.ri(3,5)]);
+  const speed=rr(32,49),height=rr(-58,42),gap=rr(.39,2.3);
+  for(let i=0;i<n;i++){
+    const warm=i>0?R()<(gap<1.1?.14:.35):!first&&R()<.16;
+    const x=first?rr(226,251)+i*gap*speed:349;
+    const vx=speed+rr(-3,3),vy=warm?-rr(21,36):rr(5,17);
+    const y=height+(i?rr(-75,gap<1.1?2:67):0)-(x-155)*vy/vx;
+    lamps.push({x,y,vx,vy,wait:first?0:i*gap,size:rr(.73,1.22),phase:rr(0,20),
+      rise:rr(41,84),reach:rr(141,174),lit:warm?-10:null,tilt:0,when:null});
+  }
 }
-let lamp=coldLamp(rr(2.8,4));
-// Enter beyond the right edge and rise out above it, including on tall phones.
-function lampPosition(age){
-  const target=min(W*.395/S,185);
-  const approach=max(0,W*.52/S+14-target-lamp.v*3)*smooth(-age/3);
-  const rise=age>0?age-.43*(1-Math.exp(-age/.43)):0;
-  const speed=max(lamp.rise,(H*.51/S+80)/4.56);
-  return [target-lamp.v*age+approach,lamp.y+9*min(age,0)-speed*rise];
+launch(true);
+function lightLamp(l,shared){
+  l.lit=t;counts.lit++;
+  if(shared){
+    counts.shared++;
+    N.log('A stray spark catches the next wick.');
+  }else N.log('A spark catches. The lantern lifts.');
+}
+// The extra distance on tall and wide screens is outside the dragon's reach.
+function edge(v,span,limit){
+  return v+Math.sign(v)*smooth((abs(v)-limit*.54)/(.46*limit))*max(0,span+49-limit);
+}
+function moveLamps(dt){
+  wind=(noise(world+t*.34)-.5)*1.7+.36*(noise(t*1.4)-.5);
+  draft=noise(t*.18+77)-.45;
+  if(t>=nextGroup){launch();nextGroup=t+3.9+expo(5.8);}
+  if(lamp&&t-lamp.when>2.05*lamp.pace)lamp=null;
+  for(let i=lamps.length-1;i>=0;i--){
+    const l=lamps[i];
+    if(l.wait>0){l.wait-=dt;continue;}
+    const wobble=sin(l.phase+t*1.7);
+    const wash=power*max(0,sin(beat-.66))*clamp(1-Math.hypot(l.x-5,l.y-23)/129);
+    const speed=l.vx-12*wind+3*wobble+23*wash;
+    l.x-=speed*dt;
+    l.tilt+=(.32*wind+.18*wobble-.52*wash-l.tilt)*dt*3;
+    if(l.lit===null){
+      // Commit to just one reachable wick. The others keep drifting.
+      const eta=(l.x-l.reach)/speed;
+      if(!lamp&&!l.ember&&eta>=1.22&&eta<1.94&&abs(l.y+l.vy*eta)<83){
+        l.when=t+eta;l.pace=rr(.68,1.18);lamp=l;
+      }
+      if(l===lamp&&t>=l.when)lightLamp(l,false);
+      if(l.ember){
+        if(t>=l.ember.arrival){lightLamp(l,true);l.ember=null;}
+      }else if(!l.when)for(const hot of lamps){
+        if(hot.lit===null||t-hot.lit>1.45||t-hot.lit<.12)continue;
+        const dx=l.x-hot.x,dy=hot.y-l.y;
+        if(dy>18&&dy<70&&abs(dx-28*wind)<37){
+          l.ember={x:hot.x,y:hot.y,arrival:t+.32};
+          break;
+        }
+      }
+    }
+    if(l.lit!==null)l.vy+=(-l.rise-l.vy)*dt*(l.lit<0?.13:2.2);
+    l.y+=(l.vy+7*wobble-17*draft+65*wash)*dt;
+    if(l!==lamp&&(l.x < -344||abs(l.y)>287&&l.x<165))lamps.splice(i,1);
+  }
+  if(N.DEBUG)console.assert(!lamp||lamps.includes(lamp),'Lost the lantern in reach');
+}
+function paintLamps(front){
+  for(const l of lamps){
+    if(l.wait>0||front!==(l.size>1.05))continue;
+    const x=edge(l.x,.52*W/S,340),y=edge(l.y,.505*H/S,280);
+    const heat=l.lit===null?0:smooth((t-l.lit)/.23);
+    g.save();g.translate(x,y);g.scale(l.size,l.size);
+    lantern(0,0,heat,l.tilt,l.phase<6?'#a96480':l.phase<12?'#df7852':'#c05652');
+    if(l.size>.91){
+      const dx=wind*4-l.tilt*11+sin(t*3+l.phase)*2;
+      line(wine,1,-4,9,-4+dx,15,-6+dx+sin(t*6+l.phase)*2,21);
+      box(gold,-5+dx,14,2,2);
+    }
+    g.restore();
+    if(l.ember){
+      const f=1-(l.ember.arrival-t)/.32;
+      const u=mix(edge(l.ember.x,.52*W/S,340),x,f)+8*wind*sin(f*PI);
+      const v=mix(edge(l.ember.y,.505*H/S,280),y+9*l.size,f);
+      glow(u,v,13,'#ff9216e2');box(light,u-1,v-1,3,3);
+    }
+    if(heat&&t-l.lit<1.6){
+      for(let i=0;i<36;i++){
+        const f=(t-l.lit)/(.5+noise(i)*1.1);
+        if(f>=1)continue;
+        const a=i*2.4,s=(12+27*noise(i+20))*f;
+        box(i%2?light:gold,x+cos(a)*s+wind*f*20,y+7+sin(a)*s-24*f,2-f,2-f);
+      }
+    }
+  }
 }
 function pose(){
-  const age=t-lamp.when;
-  const look=smooth((age+2.55)/1.9)*(1-smooth((age-.54)/1.56));
+  const age=lamp?(t-lamp.when)/lamp.pace:-3;
+  const look=smooth((age+1.03)/.67)*(1-smooth((age-.54)/1.50));
   const scale=.99+.1*(noise(t*.16+world)-.5)-look*.13;
   const x=31+18*(noise(t*.32+world)-.5)+7*sin(swim*.6)-look*14;
-  const y=(noise(t*.315+world+6)-.5)*43+sin(swim*.88)*7+power*4*cos(beat-.41)-look*7;
+  const level=-draft*29+(noise(t*.315+world+6)-.5)*43+sin(swim*.88)*7+power*4*cos(beat-.41);
+  const y=mix(level,lamp?lamp.y*.59-4:level,look*.86);
   const pitch=.07*cos(swim*.88)-.06*(1-power)+.045*power*sin(beat);
   return {age,look,scale,x,y,pitch};
 }
@@ -599,16 +679,9 @@ function update(dt){
   for(let i=stars.length-1;i>=0;i--){
     const p=stars[i];p.age+=dt;if(p.age>=p.life)stars.splice(i,1);
   }
-  if(!lamp.lit&&t>=lamp.when){
-    lamp.lit=true;counts.lit++;N.log('A spark catches. The lantern lifts.');
-  }
-  if(t>lamp.when+5){
-    if(N.DEBUG)console.assert(lampPosition(5)[1]+35 < -H*.505/S,'A lit lantern is still in view');
-    lamp=coldLamp(t+3+expo(5.5));
-    if(N.DEBUG)console.assert(lampPosition(t-lamp.when)[0]-9 > W*.52/S,'A cold lantern appeared on screen');
-  }
+  moveLamps(dt);
   for(const l of lights){
-    l.x-=dt*.081*l.size;l.y-=dt*.063*l.size;
+    l.x-=dt*(.081-.046*wind)*l.size;l.y-=dt*(.063+.04*draft)*l.size;
     if(l.x<-.07||l.y<-.08){
       if(R()<.48){l.x=1.08;l.y=rr(.36,.93);}
       else{l.x=R();l.y=.94;}
@@ -616,7 +689,7 @@ function update(dt){
     }
   }
   power+=((t<glideUntil?0:1)-power)*dt*3.6;
-  beat+=dt*(3.6+1.75*noise(t*.61+world))*(1+.12*power);
+  beat+=dt*(3.6+1.75*noise(t*.61+world))*(1+.12*power-.15*draft);
   swim+=dt*(1.57+.8*noise(t*.39));
   travel+=dt*(.8+noise(t*.13)*.4+(1-power)*.19);
   trail();
@@ -626,10 +699,11 @@ function update(dt){
 function draw(){
   const {age,look,scale,x,y,pitch}=pose();
   const open=smooth((age+.89)/.35)*(1-smooth((age-.13)/.36));
-  const [lx,ly]=lampPosition(age);
+  const lx=lamp?edge(lamp.x,.52*W/S,340)-9*lamp.size*sin(lamp.tilt):0;
+  const ly=lamp?edge(lamp.y,.505*H/S,280)+9*lamp.size*cos(lamp.tilt):0;
   const hx=x+scale*(61*cos(pitch)-spine(61)*sin(pitch));
   const hy=y+scale*(61*sin(pitch)+spine(61)*cos(pitch));
-  const tilt=mix(.07*sin(swim),min(.62,max(-.34,Math.atan2(ly+6-hy,max(18,lx-hx)))),look);
+  const tilt=mix(.07*sin(swim),min(.74,max(-.68,Math.atan2(ly-hy,max(18,lx-hx)))),look);
   const mx=hx+scale*(33*cos(tilt)-10*sin(tilt));
   const my=hy+scale*(33*sin(tilt)+10*cos(tilt));
   landscape(-y*.28);
@@ -638,13 +712,13 @@ function draw(){
   for(const p of sparks){
     const dt=t-p.t,f=dt/p.life;
     if(f>=1)continue;
-    const u=p.x-p.speed*dt,v=p.y+dt*(p.drift+dt*19);
+    const u=p.x-(p.speed-17*wind)*dt,v=p.y+dt*(p.drift+dt*19-18*draft);
     g.globalAlpha=1-f;
     box(f<.24?light:gold,u,v,3-2*f,1);
     if(f<.46)glow(u,v,5,'#ff5818a3');
   }
   g.globalAlpha=1;
-  lantern(lx,ly,smooth(age/.21),.16*sin(swim+1));
+  paintLamps(false);
   g.save();g.translate(x,y);g.scale(scale,scale);g.rotate(pitch);
   wing(true);
   limb(-44,false,true);limb(19,true,true);
@@ -653,22 +727,21 @@ function draw(){
   wing(false);
   face(tilt-pitch,open);
   g.restore();
-  breath(mx,my,lx,ly+9,age);
+  paintLamps(true);
+  if(lamp)breath(mx,my,lx,ly,age);
   if(open)glow(mx-6,my,36,'#ff7f335e');
-  if(age>0&&age<1.6){
-    for(let i=0;i<42;i++){
-      const f=age/(.5+noise(i)*1.1);
-      if(f>1)continue;
-      const a=i*2.4,s=(14+27*noise(i+20))*f;
-      box(i%2?light:gold,lx+cos(a)*s,ly+8+sin(a)*s+18*f*f,2-f,2-f);
-    }
-  }
   g.restore();
 }
 
 layout();
 addEventListener('resize',()=>{layout();draw();});
-if(N.DEBUG)window.LF={draw,state:()=>({t,beat,power,lamp,counts,sparks:sparks.length,peaks:peaks[0].size+peaks[1].size})};
+if(N.DEBUG)window.LF={draw,state:()=>({t,beat,power,lamp,lamps,wind,draft,counts,sparks:sparks.length,peaks:peaks[0].size+peaks[1].size})};
 N.log('Above the clouds, the lanterns are rising.');
-N.run({update,draw,step:1/60});
+// Carry partial ticks across frames so display speed cannot reorder encounters.
+let ticks=0;
+function advance(dt){
+  ticks+=dt*60;
+  while(ticks>=1-1e-8){ticks--;update(1/60);}
+}
+N.run({update:advance,draw});
 })();

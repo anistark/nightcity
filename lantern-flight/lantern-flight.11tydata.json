@@ -9,9 +9,9 @@
   "ogImage": "lantern-flight/assets/images/og.jpg",
   "ogPath": "lantern-flight/",
   "ogAlt": "A dragon with red and gold wings flies among glowing paper lanterns above moonlit mountain temples",
-  "canvasLabel": "A long, blue dragon with golden antlers beats its feathered wings and glides above the clouds. It breathes fire into paper lanterns that float up past the full moon. Temple roofs and pine trees pass below.",
+  "canvasLabel": "A long, blue dragon with golden antlers beats its feathered wings and glides above the clouds. It lights paper lanterns that float up past the full moon. A drifting spark can light another wick. Temple roofs and pine trees pass below.",
   "share": "Following a dragon along the lantern trail above the clouds. My flight began at {seed}.",
-  "stats": [["lit", "lanterns lit."], ["glides", "glides."], ["stars", "shooting stars."]],
+  "stats": [["lit", "lanterns lit."], ["shared", "lit by stray sparks."], ["glides", "glides."], ["stars", "shooting stars."]],
   "footTail": ". Tap the scene to hide this",
-  "card": "A dragon lights paper lanterns with a breath of fire. Above the mountain temples, the lanterns climb past red wings into the moonlight."
+  "card": "A dragon lights paper lanterns with a breath of fire. A single spark can light a whole group above the mountain temples."
 }

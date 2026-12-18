@@ -9,9 +9,9 @@
   "ogImage": "snorlax/assets/images/og.jpg",
   "ogPath": "snorlax/",
   "ogAlt": "Snorlax napping on the grass in dappled sunshine beside a basket of fruit",
-  "canvasLabel": "Snorlax lies on its back under a tree. Its belly rises and falls as leaf shadows sway in the sunlight. Fruit and flowers dot the grass.",
+  "canvasLabel": "Snorlax lies on its back under a tree. Its belly rises and falls as leaf shadows sway in the sunlight. Leaves tumble past, settle in the grass or ride its breathing. A butterfly sometimes lands on one.",
   "share": "An afternoon nap with Snorlax. Mine began at {seed}.",
-  "stats": [["breaths","breaths."],["twitches","ear twitches."],["leaves","falling leaves."]],
+  "stats": [["breaths","breaths."],["twitches","ear twitches."],["leaves","falling leaves."],["gusts","gusts of wind."]],
   "footTail": ". Tap the scene to hide this",
-  "card": "Snorlax naps in a patch of sunshine under a fruit tree. A leaf lands on its belly and rides each breath."
+  "card": "Snorlax naps in a patch of sunshine under a fruit tree. A gust shakes the branches. A whole handful of leaves might fall, or none at all."
 }
