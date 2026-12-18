@@ -1,0 +1,17 @@
+{
+  "tags": "scene",
+  "order": 26,
+  "added": "2026-12-17",
+  "author": "indivar0508",
+  "title": "Charizard",
+  "description": "Charizard dozes by a mountain lake. When the campfire burns low, one eye opens and a sleepy puff of flame lights the logs again.",
+  "ogTitle": "Charizard | Night City",
+  "ogImage": "charizard/assets/images/og.jpg",
+  "ogPath": "charizard/",
+  "ogAlt": "Charizard sleeping beside a campfire under a crescent moon",
+  "canvasLabel": "Charizard sleeps with its head on its paws beside a moonlit lake. When the fire fades, it lifts its head, breathes a small flame onto the logs and settles back down.",
+  "share": "By the campfire with Charizard. My night began at {seed}.",
+  "stats": [["wakes","times awake."],["kindled","fires rekindled."],["visits","moth visits."]],
+  "footTail": ". Tap the scene to hide this",
+  "card": "Charizard wakes to tend a lakeside campfire. Sometimes a moth lands on its nose."
+}
