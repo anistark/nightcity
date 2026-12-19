@@ -233,7 +233,7 @@ function range(near,dy){
       row.set(i,{img,x:(r()-.5)*step*.25,y});
     }
     const p=row.get(i);
-    if(!near)festival(shift+i*step+p.x,p.y+dy,i);
+    if(!near)festival(shift+i*step+p.x,p.y,i);
     g.drawImage(p.img,round(shift+i*step+p.x-113),round(p.y-94+dy));
   }
 }
@@ -275,21 +275,21 @@ const feathers=[[10,-46],[18,-58],[27,-68],[36,-79],[46,-88],[57,-95],[69,-105],
                 [81,-109],[93,-106],[106,-99],[116,-88],[124,-73],[129,-56],[130,-38]];
 function wing(far){
   const depth=far?1:-1;
-  const bank=.17+.092*wind+(1-power)*(.21+.09*sin(swim));
+  const bank=.17+.085*wind+(1-power)*(.19+.09*sin(swim))+.18*bend;
   const fore=far?'#6e254a':red,mid=far?'#b2394a':flame,edge=far?'#ff8551':gold;
-  const fold=max(0,-sin(beat))*power;
+  const fold=max(0,-sin(beat))*power+.42*bend;
   // Project a point at a distance along the wing and a sweep behind its leading edge.
   function at(d,x){
     const k=d/130,lag=beat-.81*k;
-    const lift=mix(.024,cos(lag),power);
-    const spread=1-.42*lift*lift;
+    const lift=mix(.024,cos(lag),power)*(1-.3*bend);
+    const spread=1-.42*lift*lift-.2*bend;
     return [x+d*spread*(far?.64:-.29)+d*.102*sin(lag)*power-17*fold*sin(k*PI),
       -7-d*(lift*.83+depth*bank)+(-x)*.115-12*fold*k*(1-k)];
   }
   const root=at(0,6),elbow=at(31,-5),wrist=at(71,14);
-  const bend=i=>i<6?at(i*5,-4-i):at(30+(i-6)*6.2,-9+(i-6)*3.2);
+  const joint=i=>i<6?at(i*5,-4-i):at(30+(i-6)*6.2,-9+(i-6)*3.2);
   const tips=feathers.map(([d,x],i)=>at(d,x+fold*(i-6)*1.6));
-  const inside=feathers.map((_,i)=>bend(i));
+  const inside=feathers.map((_,i)=>joint(i));
   // The webs between feathers remain joined when a wing turns edge on.
   const web=tips.map(([u,v],i)=>[mix(u,inside[i][0],.31),mix(v,inside[i][1],.31)]);
   poly(far?ink:wine,...root,...elbow,...wrist,...web.reverse().flat());
@@ -331,7 +331,7 @@ function wing(far){
 
 function spine(x){
   const n=smooth((x-3)/58),tail=clamp(-x/146);
-  return -22*n+sin(swim+x*.047)*(.9+6*n+24*tail**1.53)+
+  return -22*n-bend*(.0024*x*x)+sin(swim+x*.047)*(.9+6*n+24*tail**1.53)+
     3*tail*sin(swim*1.82+x*.086)+power*3*sin(beat+.03*x)*(1-n);
 }
 function radius(x){
@@ -340,7 +340,7 @@ function radius(x){
 function limb(x,front,far){
   const a=sin(beat-.6)*power+sin(swim-1)*.58;
   const y=spine(x)+(far?3:6);
-  const knee=x+(front?-11:2)+a*2,ky=y+(front?11:13);
+  const knee=x+(front?-11:2)+a*2,ky=y+(front?11:13)-bend*6;
   const heel=x+(front?3:-20)+(far?4:0)+3*a,hy=ky+(front?5:4)+2*a;
   const toes=heel-3+2*a;
   for(const [w,c] of [[12,ink],[9,far?navy:jade],[4,far?navy:aqua]]){
@@ -503,7 +503,7 @@ function lantern(x,y,heat,tilt,paper='#c05652'){
   g.restore();
 }
 
-// Distant lanterns are already alight. A cold one sinks until the flame reaches its wick.
+// A rising current carries the paper. A lit wick gives it extra lift.
 const bright=layer(70,70,()=>lantern(35,35,1,0));
 const lights=Array.from({length:22},()=>({x:R(),y:rr(.06,.91),size:rr(.13,.64),phase:rr(0,30)}));
 // Lights rising behind each ridge stay with that ridge when the camera moves.
@@ -544,25 +544,35 @@ function crossing(first){
 crossing(true);
 function farDragons(){
   for(const d of flight){
-    const x=W*d.x;
+    // Banking away shortens the body and opens the wings across the view.
+    const u=t*.48+d.phase;
+    const a=2*PI*clamp(((d.x-.5)*d.dir+.26)/.52);
+    const depth=(1-cos(a))*.5,radius=.104+.113*noise(d.drift);
+    const x=W*(d.x+d.dir*radius*sin(a)*depth);
     if(x < -64||x>W+64)continue;
-    const u=t*.48+d.phase,bank=sin(u)*.14;
-    const y=H*(d.y+.053*sin(u)+.046*(noise(d.drift+t*.3)-.5))+.9*cos(d.beat);
-    const size=d.size*min(W,H)/356;
+    const y=H*(d.y+.053*sin(u)+.046*(noise(d.drift+t*.3)-.5)+depth*(d.y<.36?.112:-.137))+.9*cos(d.beat);
+    const size=d.size*min(W,H)/356*(1.16-depth*.64);
+    const dx=1+radius*PI/.52*(cos(a)-cos(2*a));
+    const heading=dx/Math.hypot(dx,1.34*sin(a)),bank=sin(u)*.14+.31*sin(a);
     const flap=.2+.8*smooth((noise(d.drift+t*.31)-.25)*3);
     const stroke=flap*cos(d.beat);
     g.save();g.translate(round(x),round(y));g.scale(size*d.dir,size);g.rotate(bank);
     const shade='#232049',lit='#fb9856';
     function sail(far){
+      const spread=(far?1:-1)*(1-abs(heading));
+      g.save();g.transform(heading-spread*1.36,0,0,1,0,0);
       const tip=-(far?9:-3)-stroke*19,elbow=tip*.58-4;
       const a=far?1:-6;
       poly(far?'#534575':shade,5,-1,a,elbow,a-14,tip,a-24,tip+3,a-17,tip+4,
         a-19,tip+7,a-13,tip+6,a-12,tip+9,-5,3);
       line(far?'#c16e77':lit,1.5,5,-2,a,elbow,a-14,tip,a-21,tip+2);
       if(!far)poly('#a44357',1,-2,a,elbow+1,a-14,tip+2,a-9,tip+6,-5,1);
+      g.restore();
     }
     sail(true);
-    const tail=sin(u*3.6)*5;
+    oval(shade,0,0,4,4);
+    g.save();g.scale(heading,1);
+    const tail=sin(u*3.6)*5+16*(1-abs(heading));
     line(shade,2,-6,0,-16,2,-25,tail+3,-32,tail,-36,tail-4);
     line(lit,1,-14,0,-25,tail+2,-32,tail-1,-36,tail-5);
     poly(shade,-18,1,-4,-4,7,-3,15,-7,19,-7,24,-4,23,-2,16,-2,6,3,-5,4);
@@ -571,6 +581,7 @@ function farDragons(){
     line(shade,2,-5,1,-9,6,-13,6);
     line(shade,2,6,0,5,5,9,5);
     box('#ffe4a0',18,-6,2,1);
+    g.restore();
     sail(false);
     g.restore();
   }
@@ -625,15 +636,15 @@ function breath(x,y,u,v,age){
 
 let travel=0,swim=rr(-.8,.8),beat=rr(.08,.53),power=1;
 let blinkUntil=-1,glideUntil=0,nextGlide=rr(2,6),nextStar=expo(6),nextBlink=expo(3);
-const counts={lit:0,glides:0,stars:0,shared:0},stars=[],lamps=[];
+const counts={lit:0,glides:0,stars:0,shared:0,turns:0},stars=[],lamps=[];
 let lamp=null,nextGroup=rr(4,9),wind=0,draft=0;
 function launch(first=false){
   const n=pick([1,1,2,2,N.ri(3,5)]);
-  const speed=rr(32,49),height=rr(-58,42),gap=rr(.39,2.3);
+  const speed=rr(32,49),height=rr(-44,49),gap=rr(.39,2.3);
   for(let i=0;i<n;i++){
     const warm=i>0?R()<(gap<1.1?.14:.35):!first&&R()<.16;
     const x=first?rr(226,251)+i*gap*speed:349;
-    const vx=speed+rr(-3,3),vy=warm?-rr(21,36):rr(5,17);
+    const vx=speed+rr(-3,3),vy=warm?-rr(21,36):-rr(8,16);
     const y=height+(i?rr(-75,gap<1.1?2:67):0)-(x-155)*vy/vx;
     lamps.push({x,y,vx,vy,wait:first?0:i*gap,size:rr(.73,1.22),phase:rr(0,20),
       rise:rr(41,84),reach:rr(141,174),lit:warm?-10:null,tilt:0,when:null});
@@ -667,7 +678,7 @@ function moveLamps(dt){
     if(l.lit===null){
       // Commit to just one reachable wick. The others keep drifting.
       const eta=(l.x-l.reach)/speed;
-      if(!lamp&&!l.ember&&eta>=1.22&&eta<1.94&&abs(l.y+l.vy*eta)<83){
+      if(!orbit&&!lamp&&!l.ember&&eta>=1.22&&eta<1.94&&abs(l.y+l.vy*eta)<83){
         l.when=t+eta;l.pace=rr(.68,1.18);lamp=l;
       }
       if(l===lamp&&t>=l.when)lightLamp(l,false);
@@ -683,7 +694,9 @@ function moveLamps(dt){
       }
     }
     if(l.lit!==null)l.vy+=(-l.rise-l.vy)*dt*(l.lit<0?.13:2.2);
-    l.y+=(l.vy+7*wobble-17*draft+65*wash)*dt;
+    const rise=max(3,-l.vy+8*draft-4*wobble-8*wash);
+    l.y-=rise*dt;
+    if(N.DEBUG)console.assert(rise>0,'A lantern must keep rising');
     if(l!==lamp&&(l.x < -344||abs(l.y)>287&&l.x<165))lamps.splice(i,1);
   }
   if(N.DEBUG)console.assert(!lamp||lamps.includes(lamp),'Lost the lantern in reach');
@@ -720,21 +733,44 @@ function paintLamps(front){
 function pose(){
   const age=lamp?(t-lamp.when)/lamp.pace:-3;
   const look=smooth((age+1.03)/.67)*(1-smooth((age-.54)/1.50));
-  const scale=.99+.1*(noise(t*.16+world)-.5)-look*.13;
-  const x=31+18*(noise(t*.32+world)-.5)+7*sin(swim*.6)-look*14;
+  const scale=.77+.26*noise(t*.23+world)-look*.09;
+  const x=24+41*(noise(t*.32+world)-.5)+10*sin(swim*.6)-look*13;
   const level=-draft*29+(noise(t*.315+world+6)-.5)*43+sin(swim*.88)*7+power*4*cos(beat-.41);
   const y=mix(level,lamp?lamp.y*.59-4:level,look*.86);
   const pitch=.07*cos(swim*.88)-.06*(1-power)+.045*power*sin(beat);
-  return {age,look,scale,x,y,pitch};
+  if(!orbit)return {age,look,scale,x,y,pitch};
+  // Fly a vertical circle, receding on the climb and swooping back past the camera.
+  const a=orbit.angle,up=(1-cos(a))*.5;
+  const tangent=Math.atan2(-orbit.ry*sin(a),orbit.rx*cos(a));
+  return {age,look,scale:mix(scale,mix(.64,orbit.far,up),bend),
+    x:mix(x,orbit.rx*sin(a)+9,bend),y:mix(y,orbit.ry*cos(a)-5,bend),
+    pitch:mix(pitch,tangent,bend)};
 }
-const sparks=[];
+let orbit,nextOrbit=rr(3.4,6.7),bend=0;
+const sparks=[],ribbon=[];
+function circle(){
+  if(!orbit&&!lamp&&t>=nextOrbit){
+    orbit={start:t,duration:rr(4.8,6.95),rx:rr(88,116),ry:rr(58,81),far:rr(.3,.44)};
+    N.log('The dragon climbs in a circle and dives back towards the valley.');
+    counts.turns++;
+  }
+  if(!orbit)return;
+  const u=(t-orbit.start)/orbit.duration;
+  bend=smooth(u/.15)*smooth((1-u)/.15);
+  orbit.angle=u*(2*PI+.5)-.25;
+  if(u>=1){orbit=null;nextOrbit=t+8+expo(9);}
+}
 let nextSpark=0;
 function trail(){
-  if(t<nextSpark)return;
+  while(ribbon.length&&ribbon[0].t<t-1.36)ribbon.shift();
+  if(!orbit&&t<nextSpark)return;
   const {x,y,scale,pitch}=pose();
-  const tail=spine(-164);
-  sparks.push({t,x:x-scale*(164*cos(pitch)+tail*sin(pitch)),
-    y:y+scale*(tail*cos(pitch)-164*sin(pitch)),drift:rr(-20,20),speed:rr(54,105),life:rr(.33,1.25)});
+  const tail=spine(-172);
+  const u=x-scale*(172*cos(pitch)+tail*sin(pitch));
+  const v=y+scale*(tail*cos(pitch)-172*sin(pitch));
+  if(orbit)ribbon.push({x:u,y:v,t,bend});
+  if(t<nextSpark)return;
+  sparks.push({t,x:u,y:v,drift:rr(-20,20),speed:rr(54,105),life:rr(.33,1.25)});
   nextSpark=t+.01+expo(.034);
   while(sparks[0].t<t-1.25)sparks.shift();
 }
@@ -760,6 +796,7 @@ function update(dt){
     if((d.x-.5)*d.dir>.72)flight.splice(i,1);
   }
   if(N.DEBUG)console.assert(flight.every(d=>Number.isFinite(d.x+d.beat)),'Invalid flight path');
+  circle();
   moveLamps(dt);
   for(const l of lights){
     l.x-=dt*(.081-.046*wind)*l.size;l.y-=dt*(.063+.04*draft)*l.size;
@@ -784,12 +821,19 @@ function draw(){
   const ly=lamp?edge(lamp.y,.505*H/S,280)+9*lamp.size*cos(lamp.tilt):0;
   const hx=x+scale*(61*cos(pitch)-spine(61)*sin(pitch));
   const hy=y+scale*(61*sin(pitch)+spine(61)*cos(pitch));
-  const tilt=mix(.07*sin(swim),min(.74,max(-.68,Math.atan2(ly-hy,max(18,lx-hx)))),look);
+  const tilt=mix(pitch*bend+.07*sin(swim)-.18*bend,min(.74,max(-.68,Math.atan2(ly-hy,max(18,lx-hx)))),look);
   const mx=hx+scale*(33*cos(tilt)-10*sin(tilt));
   const my=hy+scale*(33*sin(tilt)+10*cos(tilt));
   landscape(-y*.28);
   driftLights();
   g.save();g.translate(W*.48,H*.505);g.scale(S,S);
+  for(let i=1;i<ribbon.length;i++){
+    const a=ribbon[i-1],b=ribbon[i],age=t-b.t;
+    const heat=b.bend*(1-age/1.36);
+    g.globalAlpha=heat;
+    line('#ff914868',5*heat+.1,a.x,a.y,b.x,b.y);
+    line(light,1.6*heat+.1,a.x,a.y,b.x,b.y);
+  }
   for(const p of sparks){
     const dt=t-p.t,f=dt/p.life;
     if(f>=1)continue;
@@ -816,7 +860,7 @@ function draw(){
 
 layout();
 addEventListener('resize',()=>{layout();draw();});
-if(N.DEBUG)window.LF={draw,state:()=>({t,beat,power,lamp,lamps,wind,draft,flight,counts,sparks:sparks.length,peaks:peaks[0].size+peaks[1].size})};
+if(N.DEBUG)window.LF={draw,state:()=>({t,beat,power,lamp,lamps,wind,draft,flight,orbit,pose:pose(),counts,sparks:sparks.length,peaks:peaks[0].size+peaks[1].size})};
 N.log('Above the clouds, the lanterns are rising.');
 // Carry partial ticks across frames so display speed cannot reorder encounters.
 let ticks=0;

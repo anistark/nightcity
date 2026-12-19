@@ -1,6 +1,6 @@
 # Snorlax
 
-Snorlax naps in the shade of a fruit tree. A breeze can pass through the grass without bringing down a single leaf. The next one might shake loose a whole shower.
+Snorlax naps in the shade of a fruit tree. The shadow of the branches sways across its belly. Most breezes pass through the grass without loosening a leaf.
 
 Run `just serve` from the project root. Open http://localhost:8765/snorlax/ or http://localhost:8765/snorlax/embed/ for the canvas alone. Press `H` for the controls, `L` for the log or `F` for fullscreen. Reduced motion holds a still frame.
 
@@ -8,7 +8,7 @@ Run `just serve` from the project root. Open http://localhost:8765/snorlax/ or h
 
 Each breath has its own depth and duration. The belly changes shape while the lower edge stays on the grass. The paw follows the rise of the chest. Ears and toes twitch on separate timers and when a leaf lands on them.
 
-Leaves break free singly, in pairs or in clusters. Each has its own weight, spin and curl. They drift in from above the frame. Their shadows turn with them and sharpen as they fall. The same wind that moves the branches and pollen scatters the leaves. A leaf can bounce, rest in the grass, slide off the rising belly or get blown away by a snort. A butterfly sometimes crosses the meadow to rest on a fallen leaf. If the leaf moves, the butterfly takes off and flies on past the edge of the meadow.
+A leaf usually falls alone. A stronger gust can shake loose two or three. Each rocks in the wind, slipping faster when it turns edge on. Its shadow turns with it and sharpens as it falls. Once a leaf settles it moves with the grass or the rise of the belly until a gust or a snort lifts it again. A butterfly sometimes crosses the meadow to rest on a fallen leaf. If the leaf moves, the butterfly takes off and flies on past the edge of the meadow.
 
 The page clock seeds the grass, flowers, branches and shadows. The meadow is painted once, with the canopy on a separate layer so its shadow can move over Snorlax. On a phone the view turns to keep the face and feet in the frame.
 
