@@ -10,8 +10,16 @@ const clamp=x=>max(0,min(1,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const stream=key=>N.sfc32(...N.cyrb128(N.seed+'/'+key));
 const meadow=rr(0,2000);
+// A lost layer comes back empty. Repaint from the same seed, even when motion is paused.
+function restore(){
+  if(!ground)return;
+  ground=canopy=tree=null;
+  requestAnimationFrame(draw);
+}
+canvas.addEventListener('contextrestored',restore);
 function layer(w,h,paint){
   const c=document.createElement('canvas');
+  c.addEventListener('contextlost',restore);
   c.width=w;c.height=h;
   const prev=g;g=c.getContext('2d');paint();g=prev;
   return c;
@@ -459,6 +467,7 @@ function grass(){
   g.fill();
 }
 function draw(){
+  if(!ground)layout();
   const p=pose();
   g.drawImage(ground,0,0);
   g.save();view();

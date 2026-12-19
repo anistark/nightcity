@@ -4,14 +4,14 @@
   "added": "2026-12-17",
   "author": "indivar0508",
   "title": "Charizard",
-  "description": "Charizard dozes by a mountain lake while Charmander chases a dragonfly. When the fire burns low, either one might rekindle it.",
+  "description": "Charizard dozes by a mountain lake while Charmander plays with a striped ball and chases a dragonfly. When the fire burns low, either one might rekindle it.",
   "ogTitle": "Charizard | Night City",
   "ogImage": "charizard/assets/images/og.jpg",
   "ogPath": "charizard/",
-  "ogAlt": "Charmander blowing a little flame onto the logs as Charizard watches beside the lake",
-  "canvasLabel": "Charizard sleeps with its head on its paws beside a moonlit lake. Charmander chases a dragonfly and sometimes naps on Charizard. When the fire fades, Charmander can light the logs with its tail or a puff of flame. Sometimes Charizard takes a turn.",
+  "ogAlt": "Charmander kicking a striped ball beside a campfire while Charizard sleeps by a moonlit lake",
+  "canvasLabel": "Charizard sleeps with its head on its paws beside a moonlit lake. Charmander kicks a ball, sniffs a wildflower, chases a dragonfly and sometimes naps on a front paw. When the fire fades, Charmander can light the logs with its tail or a puff of flame. Sometimes Charizard takes a turn.",
   "share": "By the campfire with Charizard. My night began at {seed}.",
-  "stats": [["wakes","times awake."],["kindled","fires rekindled."],["visits","moth visits."],["jumps","jumps."],["helps","fires lit by Charmander."]],
+  "stats": [["wakes","times awake."],["kindled","fires rekindled."],["visits","moth visits."],["jumps","jumps."],["kicks","kicks."],["helps","fires lit by Charmander."]],
   "footTail": ". Tap the scene to hide this",
-  "card": "Charmander races through the grass while Charizard sleeps. Sometimes a flick of its tail lights the campfire."
+  "card": "Charmander chases a striped ball through the grass while Charizard sleeps. Sometimes a flick of its tail lights the campfire."
 }
