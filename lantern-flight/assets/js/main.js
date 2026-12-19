@@ -233,6 +233,7 @@ function range(near,dy){
       row.set(i,{img,x:(r()-.5)*step*.25,y});
     }
     const p=row.get(i);
+    if(!near)festival(shift+i*step+p.x,p.y+dy,i);
     g.drawImage(p.img,round(shift+i*step+p.x-113),round(p.y-94+dy));
   }
 }
@@ -256,6 +257,7 @@ function landscape(dy){
     g.globalAlpha=alpha;glow(x,y,5,'#a9ffffaf');box('#ffffff',x,y,2,1);g.globalAlpha=1;
   }
   for(const b of bands){
+    if(b.speed===11)farDragons();
     if(b.speed===24)range(false,dy*.45);
     if(b.speed===51)range(true,dy*.8);
     const w=b.img.width;
@@ -504,6 +506,77 @@ function lantern(x,y,heat,tilt,paper='#c05652'){
 // Distant lanterns are already alight. A cold one sinks until the flame reaches its wick.
 const bright=layer(70,70,()=>lantern(35,35,1,0));
 const lights=Array.from({length:22},()=>({x:R(),y:rr(.06,.91),size:rr(.13,.64),phase:rr(0,30)}));
+// Lights rising behind each ridge stay with that ridge when the camera moves.
+function festival(x,y,id){
+  const start=world+id*137;
+  for(let i=0;i<20;i++){
+    const k=start+i*5,age=t*(.031+.028*noise(k))+noise(k+1);
+    const u=age%1,release=k+Math.floor(age)*71;
+    const rise=H*u*(.43+.32*noise(release+3));
+    const drift=(noise(release+2)-.5)*62+sin(4*u+i)*13;
+    const a=x+drift+u*(wind*14-74+93*noise(release));
+    const b=y+20-rise;
+    if(a<-12||a>W+12)continue;
+    const size=8+12*noise(release+1);
+    g.globalAlpha=(1-smooth((u-.71)/.29))*(.83+.15*sin(t*2+i));
+    g.drawImage(bright,a-size/2,b-size/2,size,size);
+    box('#ffdd8a',a-1,b-1,2,2);
+  }
+  g.globalAlpha=1;
+}
+
+// A loose formation crosses the moon, sometimes dipping behind the temples.
+const flight=[];
+let nextFlight=0;
+function crossing(first){
+  const dir=pick([-1,1]),n=first?N.ri(2,4):N.ri(1,5);
+  const x=first?.5-dir*(.13+.14*noise(world)):dir>0?-.22:1.22;
+  const y=first?rr(.15,.24):pick([rr(.13,.32),rr(.46,.58)]);
+  const speed=rr(.051,.092),phase=rr(0,50);
+  for(let i=0;i<n;i++){
+    const row=Math.ceil(i/2);
+    flight.push({dir,x:x-dir*(row*.114+i*.031),y:y+row*(i%2?1:-1)*.057,
+      speed,phase:phase-i*.53,beat:rr(0,6),size:rr(.62,.94)*(i?1:1.26),drift:rr(0,80)});
+  }
+  nextFlight=t+(first?.67:1.08)/speed+expo(3.5);
+  if(!first)N.log(n>1?'A flight of dragons crosses the valley.':'A lone dragon slips past the ridge.');
+}
+crossing(true);
+function farDragons(){
+  for(const d of flight){
+    const x=W*d.x;
+    if(x < -64||x>W+64)continue;
+    const u=t*.48+d.phase,bank=sin(u)*.14;
+    const y=H*(d.y+.053*sin(u)+.046*(noise(d.drift+t*.3)-.5))+.9*cos(d.beat);
+    const size=d.size*min(W,H)/356;
+    const flap=.2+.8*smooth((noise(d.drift+t*.31)-.25)*3);
+    const stroke=flap*cos(d.beat);
+    g.save();g.translate(round(x),round(y));g.scale(size*d.dir,size);g.rotate(bank);
+    const shade='#232049',lit='#fb9856';
+    function sail(far){
+      const tip=-(far?9:-3)-stroke*19,elbow=tip*.58-4;
+      const a=far?1:-6;
+      poly(far?'#534575':shade,5,-1,a,elbow,a-14,tip,a-24,tip+3,a-17,tip+4,
+        a-19,tip+7,a-13,tip+6,a-12,tip+9,-5,3);
+      line(far?'#c16e77':lit,1.5,5,-2,a,elbow,a-14,tip,a-21,tip+2);
+      if(!far)poly('#a44357',1,-2,a,elbow+1,a-14,tip+2,a-9,tip+6,-5,1);
+    }
+    sail(true);
+    const tail=sin(u*3.6)*5;
+    line(shade,2,-6,0,-16,2,-25,tail+3,-32,tail,-36,tail-4);
+    line(lit,1,-14,0,-25,tail+2,-32,tail-1,-36,tail-5);
+    poly(shade,-18,1,-4,-4,7,-3,15,-7,19,-7,24,-4,23,-2,16,-2,6,3,-5,4);
+    line(shade,1.7,17,-5,11,-11,10,-15,12,-10,7,-12);
+    line(lit,1.3,5,2,16,-3,22,-3);
+    line(shade,2,-5,1,-9,6,-13,6);
+    line(shade,2,6,0,5,5,9,5);
+    box('#ffe4a0',18,-6,2,1);
+    sail(false);
+    g.restore();
+  }
+}
+
+
 function driftLights(){
   for(const l of lights){
     const x=l.x*W+sin(l.phase+t*.8)*6,y=l.y*H;
@@ -679,6 +752,14 @@ function update(dt){
   for(let i=stars.length-1;i>=0;i--){
     const p=stars[i];p.age+=dt;if(p.age>=p.life)stars.splice(i,1);
   }
+  if(t>=nextFlight)crossing(false);
+  for(let i=flight.length-1;i>=0;i--){
+    const d=flight[i];
+    d.x+=d.dir*dt*d.speed*(1+.17*(noise(d.drift+t*.4)-.5));
+    d.beat+=dt*(4.4+noise(d.drift+t*.9)*2.4);
+    if((d.x-.5)*d.dir>.72)flight.splice(i,1);
+  }
+  if(N.DEBUG)console.assert(flight.every(d=>Number.isFinite(d.x+d.beat)),'Invalid flight path');
   moveLamps(dt);
   for(const l of lights){
     l.x-=dt*(.081-.046*wind)*l.size;l.y-=dt*(.063+.04*draft)*l.size;
@@ -735,7 +816,7 @@ function draw(){
 
 layout();
 addEventListener('resize',()=>{layout();draw();});
-if(N.DEBUG)window.LF={draw,state:()=>({t,beat,power,lamp,lamps,wind,draft,counts,sparks:sparks.length,peaks:peaks[0].size+peaks[1].size})};
+if(N.DEBUG)window.LF={draw,state:()=>({t,beat,power,lamp,lamps,wind,draft,flight,counts,sparks:sparks.length,peaks:peaks[0].size+peaks[1].size})};
 N.log('Above the clouds, the lanterns are rising.');
 // Carry partial ticks across frames so display speed cannot reorder encounters.
 let ticks=0;

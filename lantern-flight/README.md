@@ -1,6 +1,6 @@
 # Lantern Flight
 
-A dragon flies above a valley of mountain temples. When an unlit paper lantern drifts down, the dragon follows it with its eyes, opens its jaws and sends a thread of fire to the wick. The lantern fills with light and rises away.
+A dragon flies above a valley of mountain temples. Farther off, other dragons cross the moon. When an unlit paper lantern drifts down, the dragon follows it with its eyes, opens its jaws and sends a thread of fire to the wick. The lantern fills with light and rises away.
 
 ## Run it
 
@@ -16,6 +16,8 @@ Lanterns arrive alone or in loose groups, some already glowing. The dragon follo
 
 The wind tilts the lanterns and tugs their tassels. Rising air lifts the lanterns and changes the dragon’s wingbeat. Blinks, glides and shooting stars have their own timers.
 
+Distant dragons cross the valley alone or in loose groups. Each one flaps and glides at its own pace. Small lanterns rise from behind the ridges.
+
 The sky is painted once. Cloud banks and mountain ridges pass at different speeds. Each new peak gets its own stream from the same seed so changing the window size leaves the flight alone. Peaks are released once they pass out of sight.
 
 ## Files
@@ -29,4 +31,4 @@ The sky is painted once. Cloud banks and mountain ridges pass at different speed
 | `assets/images/logo.svg` and `assets/images/og.jpg` | Pixel icon and share preview |
 | `assets/images/card.gif` and `card-wide.gif` | Landing card clips with a still of each as `.webp` |
 
-Add `?speed=8` for a faster flight. With `?debug`, `LF.state()` reports the wing stroke, wind, current target, passing lanterns, counters and number of cached peaks. On the embed page, `nightcity.step(seconds)` advances the flight and draws one frame.
+Add `?speed=8` for a faster flight. With `?debug`, `LF.state()` reports the wing stroke, wind, current target, passing lanterns, distant dragons, counters and number of cached peaks. On the embed page, `nightcity.step(seconds)` advances the flight and draws one frame.

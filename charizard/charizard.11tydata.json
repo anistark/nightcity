@@ -4,14 +4,14 @@
   "added": "2026-12-17",
   "author": "indivar0508",
   "title": "Charizard",
-  "description": "Charizard dozes by a mountain lake while Charmander chases fireflies. When the fire burns low, either one might rekindle it.",
+  "description": "Charizard dozes by a mountain lake while Charmander follows a dragonfly. When the fire burns low, either one might rekindle it.",
   "ogTitle": "Charizard | Night City",
   "ogImage": "charizard/assets/images/og.jpg",
   "ogPath": "charizard/",
-  "ogAlt": "Charmander playing in front of a sleeping Charizard by a moonlit campfire",
-  "canvasLabel": "Charizard sleeps with its head on its paws beside a moonlit lake. Charmander runs through the grass and jumps after fireflies. When the fire fades, one of them breathes a small flame onto the logs.",
+  "ogAlt": "A dragonfly perched on Charmander's head beside Charizard and a moonlit campfire",
+  "canvasLabel": "Charizard sleeps with its head on its paws beside a moonlit lake. Charmander watches a dragonfly, sometimes jumping after it or letting it land on its head. When the fire fades, one of them breathes a small flame onto the logs.",
   "share": "By the campfire with Charizard. My night began at {seed}.",
   "stats": [["wakes","times awake."],["kindled","fires rekindled."],["visits","moth visits."],["jumps","jumps."],["helps","fires lit by Charmander."]],
   "footTail": ". Tap the scene to hide this",
-  "card": "Charmander chases fireflies as Charizard sleeps. Sometimes the little one tends the fire."
+  "card": "A dragonfly catches Charmander's eye while Charizard sleeps. Sometimes the little one tends the fire."
 }
