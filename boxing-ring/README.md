@@ -44,6 +44,24 @@ There are nineteen punches: jab, up jab, stiff jab, cross, short straight, lead 
 
 The other boxer sees a punch after a short delay, or misses it, and slips, ducks, rolls under, parries, blocks, pulls back, rolls it off the shoulder or steps away. The dodge moves the head, and the punch lands only if the glove reaches it. A glove that is out punching isn't guarding. A dodge loads a counter: a slip outside sets up the cross, a roll sets up the hook.
 
+### Moves of their own
+
+Some boxers have a move or two that the rest don't, drawn with everything else about them and named when they are introduced. All of them are real boxing.
+
+| Move | What it is | Who tends to have it |
+|---|---|---|
+| The Dempsey roll | Weaving from side to side in a figure of eight, lower through the middle, then a hook off each swing with the weight of the swing behind it | In-fighters |
+| A cross-counter | Slipping outside a jab and sending the rear hand over the top of it at the same moment | Counterpunchers, boxer-punchers |
+| A pull counter | Leaning back just out of reach of a straight punch, then coming back with one as the hand goes home | Counterpunchers, out-boxers |
+| A shuffle | The feet scissoring on the spot with the hands low, then a fast one-two-three | Out-boxers |
+| A shift | Stepping through behind a right hand into the other stance and digging the new rear hand into the body | Sluggers, boxer-punchers |
+
+None of them is sure to work. The roll's weaving moves the head for real, so it is hard to hit but can be timed. The counters depend on seeing the punch coming, and the punch they throw can still be blocked. Each comes up about once every few rounds.
+
+### Impact
+
+A punch that lands shows: a burst at the point of contact, sweat off the head, the head knocked back off a straight, round off a hook and up off an uppercut, a body folding over a shot to the ribs, and the boxer driven back a step. A punch on the guard gets a smaller, duller mark and drives the gloves back. How much of all this there is goes by the force of the punch, which rises with weight faster than the damage does, so a flyweight's jab is a flick and a heavyweight's overhand throws the head across, holds the two of them still for a few frames and jars the whole picture.
+
 ### Damage
 
 A clean punch to the head can buckle the legs or put a boxer down, depending on the punch, the weight, the chin, what has landed already, how tired they are and whether they were walking into it. Body punches drain stamina, and a left hook to the liver can take a moment to arrive before the boxer sinks to a knee. Boxers pick up cuts, swollen eyes, bloody noses, split lips, sore ribs and hurt hands, which change how they fight. The cutman works on them in the break, and the doctor or the corner can end it there.
@@ -96,13 +114,13 @@ There are no libraries. It is plain JavaScript and Canvas 2D at the screen's ful
 `?speed=8` runs the scene faster. `?debug` exposes `window.BX`:
 
 - `run(seconds)`, `step(seconds)`, `pause()`, `resume()`, `draw()` and `state()`. `skip()` goes to the first bell.
-- `throwIt('hook', 0)` throws a punch for the red corner, 1 for the blue. `down('timber', 1)` puts a boxer down: `timber`, `crumple`, `face`, `spin`, `seat`, `ropes`, `knee` or `stumble`.
+- `throwIt('hook', 0)` throws a punch for the red corner, 1 for the blue, and `landIt('hook', 0)` throws one that is sure to land clean, for looking at what a hit does. `special('dempsey', 0)` has a boxer do one of the moves now: `dempsey`, `xc`, `pull`, `shuffle` or `shift`. `down('timber', 1)` puts a boxer down: `timber`, `crumple`, `face`, `spin`, `seat`, `ropes`, `knee` or `stumble`.
 - `fire(event)` starts one of the events in `SCHED`.
 - `zoom(x, z, height, times)` enlarges the scene around a point, and `zoom()` goes back.
 
 To check that nobody passes through anybody and nothing pops in or out, step the scene for twenty minutes with `BX.stepOnce()` at a phone size and a wide one. Each frame, count pairs of people on their feet closer than 0.3 m (`BX.movers`, and `BX.crowd` for those sitting), and anybody who is new or gone since the frame before while on the screen (`BX.offScreen(x, z)`). `BX.stats.resets` and `BX.stats.ghosts` count the times a rule had to be broken to keep things moving. All of these should be nought.
 
-In the address, `?debug&red=swarm&blue=out` picks the styles (`out`, `swarm`, `slug`, `punch`, `counter`), `&guard=philly` the guards, `&class=0` to `16` the weight class, `&rounds=3` and `&break=5` the bout, `&ring=16` the size of the ring in feet and `&southpaw` makes both southpaws. `&enter=duck`, `held` or `vault` sets how the boxers get into the ring, and `&robe=none`, `floor`, `second` or `over` where the robe comes off.
+In the address, `?debug&red=swarm&blue=out` picks the styles (`out`, `swarm`, `slug`, `punch`, `counter`), `&guard=philly` the guards, `&class=0` to `16` the weight class, `&rounds=3` and `&break=5` the bout, `&ring=16` the size of the ring in feet and `&southpaw` makes both southpaws. `&moves=dempsey,xc` gives both boxers those moves, `&enter=duck`, `held` or `vault` sets how the boxers get into the ring, and `&robe=none`, `floor`, `second` or `over` where the robe comes off.
 
 ## Sources
 

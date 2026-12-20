@@ -53,7 +53,7 @@ const M=(s,x,z)=>s?[z,x]:[x,z];
 const LIGHTS=[{x:-WALL+.5,z:-1.9,h:7.2},{x:-1.9,z:-WALL+.5,h:7.2},{x:AP+5,z:AP+5,h:7.5}].map(L=>({...L,I:1,mode:null,until:0}));
 
 let t=0;
-const stats={bouts:0,rounds:0,landed:0,downs:0,thrown:0,stops:0,ways:{},kinds:{},resets:0,falls:{}};
+const stats={bouts:0,rounds:0,landed:0,downs:0,thrown:0,stops:0,ways:{},kinds:{},resets:0,falls:{},moves:{},special:{}};
 function log(text){stats.events=(stats.events||0)+1;NightCity.log(text);}
 
 /* ---------- looks ---------- */
@@ -101,7 +101,7 @@ function plant(p){p.fp=[0,1].map(i=>{const n=footHome(p,i,0);return{x:n[0],z:n[1
 function updateFeet(p,dt){
   if(!p.fp)plant(p);
   const F=p.fp,bx=p.box&&p.guardUp,sp=hyp(p.vx,p.vz);p.sp=sp;
-  const T=bx?clamp(.2-sp*.035,.12,.2):clamp(.38-sp*.08,.2,.36);let lift=bx?.025+.015*sp:.05+.045*sp;if(p.hiStep)lift=Math.max(lift,p.hiStep);
+  const T=bx?clamp(.2-sp*.035,.12,.2)*(p.spec&&p.spec.k==='shuffle'?.62:1):clamp(.38-sp*.08,.2,.36);let lift=bx?.025+.015*sp:.05+.045*sp;if(p.hiStep)lift=Math.max(lift,p.hiStep);
   let swinging=false;
   for(let i=0;i<2;i++){
     const f=F[i],ls=p.ls||0,lead=ls>0?0:1;
@@ -585,26 +585,28 @@ function mkBoxer(side,div){
   const b=mkPerson({box:true,rank:5,id:side,side,hgt,g,kg,lb:Math.round(lb),style,S,ls:south?1:-1,south,guard,name:nm.last,full:nm.first+' '+nm.last,col,
     // What makes this boxer this boxer, drawn fresh for every bout.
     pow:S.pow*rr(.84,1.18),hand:rr(.92,1.1)*Math.pow(72/kg,.14),foot:S.foot*rr(.9,1.1)*Math.pow(72/kg,.12),chin:rr(.82,1.22),acc:rr(.45,.95),iq:rr(.4,.95),stam:S.stam*rr(.85,1.15),heart:rr(.4,1),react:rr(.8,1.2),temper:rr(0,1),
-    mass:Math.pow(kg/72,.62),tough:Math.pow(kg/72,.3),
+    mass:Math.pow(kg/72,.62),tough:Math.pow(kg/72,.3),heft:Math.pow(kg/72,.4),
     fatigue:0,dmg:0,body:0,stun:0,downs:0,roundDowns:0,unanswered:0,
     guardUp:false,pu:[null,null],q:[],qT:0,cool:1,dfn:null,see:null,plan:null,planT:0,cir:chance(.5)?1:-1,hopP:rr(0,6),weaveP:rr(0,6),low:0,
     snap:[0,0,0],act:'walk',inj:{cut:[0,0],swell:[0,0],nose:0,lip:0,ribs:0,hand:[0,0]},blood:0,
     rd:null,tot:{thrown:0,landed:0,power:0},robe:true});
   b.look=mkLook({hat:null,glasses:false,hairdo:wpick([['short',2],['buzz',2.4],['fade',2.4],['curly',.8],['bun',.7],['bald',1.6],['braids',1.2]]),
     trunk:main,trim:main===col?pick(['#f0f0f6','#16161e','#f0c850']):col,band:pick(['#f0f0f6','#16161e',col]),glove:shade(col,-.12),boot:pick(['#e8e8f0','#1c1c26',col]),robeCol:chance(.5)?shade(col,-.35):shade(main,-.2),hood:chance(.6),tattoo:chance(.3)?ri(0,1):-1,shorts:rr(.6,.8)});
-  b.stanceFeet=()=>{const w=.9+.25*S.crouch,l=b.ls;const lead=[.25*w,l*.1],rear=[-.24*w,-l*.15];b.ff=l>0?[lead,rear]:[rear,lead];};
+  // In a shuffle the feet scissor: each in turn is the one in front.
+  b.stanceFeet=()=>{const w=.9+.25*S.crouch,l=b.ls,c=b.spec&&b.spec.k==='shuffle'?1.35*cos(b.spec.t*2*PI*2.6):1;const lead=[.25*w*c,l*.1],rear=[-.24*w*c,-l*.15];b.ff=l>0?[lead,rear]:[rear,lead];};
+  b.moves=DEBUG&&QS.has('moves')?QS.get('moves').split(',').filter(k=>MOVEN[k]):MOVES[style].filter(m=>chance(m[1])).map(m=>m[0]);
   // How they will get into the ring, and where the robe comes off.
   b.robeKind=DEBUG&&QS.get('robe')||wpick([['none',1],['floor',.9],['second',1.5],['over',1.5]]);b.robe=b.robeKind!=='none';
   b.enter=DEBUG&&QS.get('enter')||(b.robe&&b.robeKind!=='floor'?wpick([['duck',2],['held',1.4]]):wpick([['duck',1.6],['held',1],['vault',kg<85?1.5:.5]]));
   return b;
 }
 const leadI=b=>b.ls>0?0:1,other=b=>boxers[1-b.side];
-const punchName=(b,k)=>{const n=PUNCH[k].n;return b.south?n.replace('left','right').replace('short right','short left'):n;};
+const punchName=(b,k)=>{const n=PUNCH[k].n;return b.ls>0?n.replace('left','right').replace('short right','short left'):n;};
 function describe(b){
   const tr=[];
   if(b.pow>1.25)tr.push('heavy hands');if(b.hand>1.08)tr.push('fast hands');if(b.chin>1.14)tr.push('a good chin');else if(b.chin<.88)tr.push('a suspect chin');
   if(b.stam>1.2)tr.push('a big engine');if(b.iq>.85)tr.push('reads punches well');if(b.heart>.9)tr.push('won\'t stay down');
-  return`${CNAME[b.side]} corner: ${b.full}, ${b.lb} lb, ${b.hgt.toFixed(2)} m, ${b.south?'southpaw ':''}${b.S.n} with ${GUARDS[b.guard].n}${tr.length?'. '+cap(tr.join(', ')):''}`;
+  return`${CNAME[b.side]} corner: ${b.full}, ${b.lb} lb, ${b.hgt.toFixed(2)} m, ${b.south?'southpaw ':''}${b.S.n} with ${GUARDS[b.guard].n}${tr.length?'. '+cap(tr.join(', ')):''}${b.moves.length?'. Has '+b.moves.map(k=>MOVEN[k]).join(' and '):''}`;
 }
 
 /* ---------- throwing ---------- */
@@ -619,17 +621,18 @@ function aimAt(b,o,pu){
 function throwPunch(b,o,key,feint){
   const s=PUNCH[key],i=s.hand?1-leadI(b):leadI(b);
   if(b.pu[i]&&b.pu[i].t<b.pu[i].tw+b.pu[i].ts)return false;
-  const slow=(1+.3*b.fatigue+.25*clamp(b.stun,0,1)+.15*b.inj.hand[i])/b.hand,e=.028+.05*(1-b.acc)+.05*b.fatigue+.05*clamp(b.stun,0,1);
+  const slow=(1+.3*b.fatigue+.25*clamp(b.stun,0,1)+.15*b.inj.hand[i])/b.hand*(b.quick>t?.82:1),e=.028+.05*(1-b.acc)+.05*b.fatigue+.05*clamp(b.stun,0,1);
   const pu={k:key,s,i,t:0,tw:s.tw*slow*rr(.9,1.12),ts:s.ts*slow*rr(.93,1.08),tr:s.tr*slow,err:[gauss()*e,gauss()*e,gauss()*e*.8],lead:rr(.02,.12),feint:!!feint,hit:false,elbow:0,ctr:b.ctrT>0};
   if(b.pu[i]&&b.pts)pu.p0=b.pts[10+i].slice();
   b.pu[i]=pu;b.last=pu;
+  if(b.spNext&&!feint){if(t<b.spNext.until){pu.sp=b.spNext.sp;pu.mul=b.spNext.mul;}b.spNext=null;}
   const d=hyp(o.x-b.x,o.z-b.z),need=d-s.best*(b.hgt/1.78),T=pu.tw+pu.ts;
   // A step goes in behind the punch when the other boxer is out of range.
   b.dash=need>.02&&!feint?{v:Math.min(need/T*1.15,2.1*b.foot),t:T}:key==='check'?null:{v:feint?.5:.12,t:T*.7};
   if(key==='check')b.swing={t:.32,v:b.cir*1.7};
   if(!feint){b.tot.thrown++;stats.thrown++;if(b.rd)b.rd.thrown++;b.fatigue=clamp(b.fatigue+s.cost*.0052*(b.kg/72)**.35/b.stam,0,1);}
   // The other boxer sees it coming after a moment, if at all.
-  if(!o.see&&!o.dfn)o.see={t:rr(.085,.17)*o.react*(1+.4*o.fatigue),pu};
+  if(!o.see&&!o.dfn){const k=anticipate(o,pu);o.see={t:k?rr(.035,.06):rr(.085,.17)*o.react*(1+.4*o.fatigue),pu,k};}
   return true;
 }
 /* Where the glove is along a punch. g is where the guard would have it now. */
@@ -667,7 +670,21 @@ function tickPunches(b,o,dt){
 }
 
 /* ---------- landing, missing and getting hurt ---------- */
-const parts=[],stains=[];
+const parts=[],stains=[],hits=[];
+/* What a punch looks like when it arrives. F is its force as it shows: about 0.2 for a flyweight's jab, 0.8 for a
+   middleweight's cross and 1.6 for a heavyweight's overhand. A mark at the point of contact, the two of them held for
+   a few frames, and for the heaviest the whole picture jarred. */
+let hitStop=0,shake=0;
+function impact(at,F,kind,dir){
+  hits.push({p:at.slice(),F,kind,rot:dir+rr(-.4,.4),t:0,d:.15+.07*Math.min(F,1.6)});
+  if(kind!=='block'){hitStop=Math.max(hitStop,clamp((F-.5)*.085,0,.11));shake=Math.max(shake,clamp(F-.85,0,1));}
+}
+// Knock the head, and some of the chest with it, straight to where the punch sends it. It comes back more slowly the harder the punch.
+function knock(o,df,ds,dh,F){
+  const sn=o.snap;sn[0]=Math.max(-.36,sn[0]+df);sn[1]=clamp(sn[1]+ds,-.3,.3);sn[2]=clamp(sn[2]+dh,-.1,.16);
+  if(o.C){o.C[DF]+=df;o.C[DS]+=ds;o.C[DH]+=dh;o.C[CF]+=df*.45;o.C[CS]+=ds*.45;}
+  o.snapK=Math.min(o.snapK||11,clamp(11.5-5*F,4,11));
+}
 function spray(p,dir,n,kind,v){if(parts.length>160)return;for(let i=0;i<n;i++){const a=dir+gauss()*.5,s=rr(.4,1)*v;parts.push({x:p[0],z:p[1],h:p[2],vx:cos(a)*s,vz:sin(a)*s,vh:rr(.3,1.6),kind,r:rr(.008,kind==='blood'?.018:.014)});}}
 function miss(b,o,pu,why){
   b.offT=Math.max(b.offT||0,.12+pu.s.pow*.16);if(o.rd)o.rd.def++;
@@ -685,6 +702,7 @@ const BLOCKS={block:.42,elbow:.4,cover:.36,parry:0,shoulder:.34};
 function resolve(b,o,pu){
   const s=pu.s,F=b.pts[10+pu.i],head=s.zone==='head',d3=q=>hyp(q[0]-F[0],q[1]-F[1],q[2]-F[2]);
   if(o.act==='fall'||o.act==='down'||o.act==='rise')return;
+  if(pu.sure)return land(b,o,pu,s.pow*b.pow*b.mass*(pu.mul||1),head);     // a test punch, from ?debug
   const Z=head?o.pts[HD]:bodyPoint(o),dist=d3(Z),df=o.dfn,k=df&&df.k,ready=df?df.e:0;
   if(dist>(head?.245:.33)){
     const why=!df?'short':k==='slip'?(df.out?'slipOut':'slipIn'):k==='back'?'short':k;
@@ -697,9 +715,12 @@ function resolve(b,o,pu){
   if(df&&BLOCKS[k])cov=Math.min(.95,cov+BLOCKS[k]*ready*(k==='elbow'?(head?0:1.2):1));
   if(k==='parry'&&s.path==='line'&&ready>.5&&chance(.82)){pu.aim=null;b.offT=.2;if(o.rd)o.rd.def++;answer(o,b,pu,'parry');return;}
   const mv=clamp(((b.x-o.x)*o.vx+(b.z-o.z)*o.vz)*.25,0,.3);   // walking onto a punch makes it worse
-  let p=s.pow*b.pow*b.mass*(1-.38*b.fatigue)*(1-.45*b.inj.hand[pu.i])*rr(.72,1.22)*(1+mv)*(dist>.2&&head?.72:1);
+  let p=s.pow*b.pow*b.mass*(1-.38*b.fatigue)*(1-.45*b.inj.hand[pu.i])*rr(.72,1.22)*(1+mv)*(dist>.2&&head?.72:1)*(pu.mul||1);
   if(chance(cov)){
-    o.fatigue=clamp(o.fatigue+p*.006,0,1);o.dmg+=p*.05;if(o.rd)o.rd.def++;o.vx+=cos(b.face)*p*.25;o.vz+=sin(b.face)*p*.25;
+    // On the gloves or the arms: the guard is driven back, and the heavier the puncher the further.
+    const Fv=p*b.heft;
+    o.fatigue=clamp(o.fatigue+p*.006,0,1);o.dmg+=p*.05;if(o.rd)o.rd.def++;o.vx+=cos(b.face)*Fv*.45;o.vz+=sin(b.face)*Fv*.45;
+    o.jolt=Math.min(1.3,Math.max(o.jolt||0,Fv));knock(o,-(.012+.04*Fv),0,0,Fv*.5);impact(F,Fv*.6,'block',b.face);if(Fv>.9)spray(F,b.face,2,'sweat',1.2);
     // A hard punch on an elbow or a forehead can hurt the hand that threw it.
     if(s.pow>.7&&chance(.0016*p)&&!b.inj.hand[pu.i]){b.inj.hand[pu.i]=rr(.5,1);log(`${b.name} winces. That ${pu.i?'left':'right'} hand is hurt`);}
     answer(o,b,pu,'block');return;
@@ -721,14 +742,16 @@ function land(b,o,pu,p,head){
   b.unanswered=0;o.unanswered=t-(o.lastHit||0)<1.6?o.unanswered+(big?1:.4):0;o.lastHit=t;
   heat(p*(head?.16:.11),b.side);
   // The head goes the way the punch was going: back off a straight, round off a hook, up off an uppercut.
-  const sd=pu.i?-1:1,m=clamp(p/o.tough,0,1.5),tw=s.path==='hook'?1:0;
+  // How much it shows goes by the force itself, so a heavyweight's punch throws a head further than a flyweight's.
+  const sd=pu.i?-1:1,m=clamp(p/o.tough,0,1.5),tw=s.path==='hook'?1:0,up=s.path==='upper',Fv=p*b.heft,G=b.pts[10+pu.i];
   if(head){
-    o.snap[0]-=(.07+.07*m)*(tw?.5:1);o.snap[1]+=(tw?.11*m:.02*m)*(sd>0?1:-1)*(1);o.snap[2]+=s.path==='upper'?.05*m:-.01;
-    o.snapY=(tw?.75*m*sd:gauss()*.12);o.snapP=s.path==='upper'?.6*m:.28*m;
-    spray(o.pts[HD],a+(tw?sd*-1:0),Math.round(2+m*7),'sweat',1.4+m);
+    knock(o,-(.035+.12*Fv)*(tw?.55:up?.5:1),(tw?.03+.13*Fv:.02*Fv)*sd,up?.03+.07*Fv:-.01,Fv);
+    o.snapY=tw?clamp(.3+.75*Fv,0,1.4)*sd:gauss()*.12;o.snapP=up?clamp(.2+.65*Fv,0,1.1):clamp(.1+.36*Fv,0,.8);
+    spray(o.pts[HD],a+(tw?sd*-1:0),Math.round(2+Fv*8),'sweat',1.3+Fv*1.5);
     injure(b,o,s,p);
-  }else{o.snap[0]-=.02;o.fold=Math.min(1,(o.fold||0)+.5*m);}
-  const kb=p*(head?.5:.35);o.vx+=cos(a)*kb;o.vz+=sin(a)*kb;
+  }else{knock(o,-(.02+.05*Fv),0,0,Fv*.6);o.fold=Math.min(1,(o.fold||0)+.25+.5*Fv);if(Fv>.5)spray(G,a,Math.round(Fv*3),'sweat',1.2);}
+  impact(mix3(G,head?o.pts[HD]:bodyPoint(o),.35),Fv,head?'head':'body',a);
+  const kb=Fv*(head?.9:.62);o.vx+=cos(a)*kb;o.vz+=sin(a)*kb;
   if(m>.5)for(let i=0;i<2;i++){const q=o.pu[i];if(q&&!q.hit){q.hit=true;if(q.at)q.t=q.tw+q.ts;else{o.pu[i]=null;blendFrom(o,.2);}}}
   if(m>.35){o.q=[];o.see=null;}
   const nm=punchName(b,pu.k);
@@ -743,6 +766,11 @@ function land(b,o,pu,p,head){
     // The liver is on the right side, under a left hand. It takes a moment to arrive, and then the legs go.
     const liver=pu.i===1&&s.path!=='line'&&chance(.13),guard=o.chin**.4*o.tough*(1.66-.42*clamp(o.body/(13*o.tough),0,1));
     if(p*(liver?1.4:.82)*Math.exp(gauss()*.2)/guard>1&&!o.liver){o.liver=rr(.35,.9);o.liverBy=b;o.liverN=nm;}
+  }
+  if(pu.sp){
+    stats.special[pu.sp]=(stats.special[pu.sp]||0)+1;
+    const said=pu.sp==='xc'?`${b.name} lands a cross-counter over ${o.name}'s jab`:pu.sp==='pull'?`${b.name} leans back out of reach and comes back with a counter that lands`:pu.sp==='shift'?`${b.name} digs the ${nm} in from the new stance`:pu.sp==='dempsey'&&b.spec&&b.spec.n===3?`The hooks are coming off both sides from ${b.name}`:null;
+    if(said){log(said);hitLogT=t;}
   }
   if(t-hitLogT>6&&big&&p>.8&&chance(.3)){hitLogT=t;log(ctr?`${b.name} counters with a ${nm}`:pick([`${b.name} lands a ${nm}`,`${cap(an(nm))} ${nm} from ${b.name} gets through`,`${b.name} finds ${o.name} with a ${nm}`]));}
 }
@@ -765,7 +793,8 @@ function knockdown(b,o,pu,shock,nm,ctr){
 const an=w=>/^[aeiou]/i.test(w)?'an':'a';
 function goDown(b,o,kind,shock,turn){
   stats.downs++;stats.falls[kind]=(stats.falls[kind]||0)+1;
-  o.downs++;o.roundDowns++;if(o.rd)o.rd.kd++;o.q=[];o.see=null;o.dfn=null;dropPunches(o);o.liver=0;o.dash=null;b.q=[];
+  if(kind!=='knee'){hitStop=Math.max(hitStop,.12);setTimeoutSim(kind==='stumble'?1.6:.6,()=>{shake=Math.max(shake,.34*Math.pow(o.kg/72,1.2));});}
+  o.downs++;o.roundDowns++;if(o.rd)o.rd.kd++;o.q=[];o.see=null;o.dfn=null;dropPunches(o);o.liver=0;o.dash=null;o.spec=null;b.q=[];b.spec=null;
   heat(1,b.side);gasp();
   const hurt=clamp((shock-.9)*.75+.42*clamp(o.dmg/(30*o.tough),0,1)+.1*(o.downs-1)-.22*o.heart+rr(-.12,.2),0,1.4);
   // The count they would be up by. Past ten, they aren't getting up in time.
@@ -784,6 +813,72 @@ function dropNow(o){
 }
 
 /* ---------- the fight ---------- */
+/* ---------- moves of their own ----------
+   Some boxers have a move or two that the rest don't, drawn with everything else about them. They are all real ones.
+   The Dempsey roll: weaving from side to side in a figure of eight, lower through the middle, then a hook off each
+   swing with the weight of the swing behind it. The cross-counter: slipping outside a jab and sending the rear hand
+   over the top of it at the same moment. The pull counter: leaning back just out of reach of a straight punch and
+   coming back with one as the hand goes home. A shuffle: the feet scissoring on the spot, hands low, then a fast
+   one-two-three. The shift: stepping through behind a right hand into the other stance and digging the new rear
+   hand into the body. */
+const MOVES={out:[['shuffle',.5],['pull',.45]],swarm:[['dempsey',.65],['shift',.15]],slug:[['shift',.5],['dempsey',.15]],punch:[['xc',.4],['shift',.35],['dempsey',.2],['pull',.25]],counter:[['xc',.65],['pull',.65]]};
+const MOVEN={dempsey:'the Dempsey roll',xc:'a cross-counter',pull:'a pull counter',shuffle:'a shuffle',shift:'a shift of stance'};
+const used=k=>{stats.moves[k]=(stats.moves[k]||0)+1;};
+function trySpecial(b,o,d,dt){
+  const M=b.moves,f=b.force;if(!M.length||!f&&t<(b.spCool||0)||b.stun>.2||b.pu[0]||b.pu[1]||b.dfn||bout.clinch)return;
+  const on=(k,rate)=>M.includes(k)&&(f===k||!f&&chance(dt*rate));
+  if(d<1.6&&b.fatigue<.6&&on('dempsey',o.stun>.2?.5:.09)){
+    b.force=null;b.spec={k:'dempsey',t:0,ph:0,amp:0,wind:rr(.8,1.2),n:0,max:ri(4,7),c:1};b.spCool=1e9;b.q=[];used('dempsey');heat(.3,b.side);
+    log(pick([`${b.name} starts to weave from side to side: the Dempsey roll`,`${b.name} goes into the Dempsey roll`]));
+  }else if(d>1.2&&d<2.2&&b.fatigue<.45&&!o.pu[0]&&!o.pu[1]&&on('shuffle',.1)){
+    b.force=null;b.spec={k:'shuffle',t:0,dur:rr(.9,1.3)};b.spCool=1e9;used('shuffle');heat(.3,b.side);
+    log(pick([`${b.name} breaks into a shuffle`,`${b.name}'s feet blur in a shuffle, hands down`]));
+  }else if(d<1.5&&b.fatigue<.7&&on('shift',.07)){b.force=null;b.q=['cross','@shift','bcross'];b.qT=0;b.spCool=t+rr(22,45);}
+}
+function dempsey(b,o,d,dt){
+  const r=b.spec;r.t+=dt;
+  // Faster as it winds up, then steady while the hooks go.
+  r.ph+=dt*2*PI*(r.t<r.wind?lerp(1.6,2.4,r.t/r.wind):2);r.amp+=((r.t<r.wind?.14+.13*r.t/r.wind:.27)-r.amp)*(1-Math.exp(-dt*6));
+  const c=cos(r.ph);
+  // At each end of the swing, the hook from that side.
+  if(r.t>r.wind&&c*r.c<0&&d<1.3){
+    const lead=sin(r.ph)*b.ls>0,key=r.n%3===2&&chance(.5)?(lead?'bhook':'brhook'):lead?'hook':'rhook';
+    if(throwPunch(b,o,key)){b.last.mul=1.15;b.last.sp='dempsey';b.last.ts*=.9;r.n++;}
+  }
+  r.c=c;
+  if(r.n>=r.max||r.t>r.wind+3.4||b.stun>.35||b.fatigue>.85||o.act!=='box'||o.dn||bout.clinch||d>2&&r.t>r.wind){b.spec=null;b.spCool=t+rr(28,55);b.cool=rr(.4,.9);}
+}
+function feetShuffle(b,o,d,dt){
+  const r=b.spec;r.t+=dt;
+  if(b.stun>.1||o.act!=='box'||o.dn||d<.95||bout.clinch){b.spec=null;b.spCool=t+rr(20,40);return;}
+  if(r.t>=r.dur){b.spec=null;b.spCool=t+rr(35,70);b.q=['jab','jab','cross'];b.qT=0;b.quick=t+1.5;}
+}
+function shiftStance(b){
+  b.ls=-b.ls;b.shiftT=t+rr(2.5,5);b.dash={v:1.25,t:.3};b.spNext={sp:'shift',mul:1.25,until:t+1};used('shift');
+  log(pick([`${b.name} steps through into the other stance`,`${b.name} shifts, and the other hand is the big one now`]));
+}
+/* A counter of their own for a straight punch at the head. It is decided as the punch sets off, because it only works
+   if they have seen it coming: they move sooner than anybody reacting would. */
+function anticipate(o,pu){
+  const s=pu.s,f=o.force;
+  if(!o.moves||pu.feint||s.path!=='line'||s.zone!=='head'||o.act!=='box'||o.pu[0]||o.pu[1]||o.spec||o.dfn||o.stun>.2||!f&&t<(o.ctrCool||0))return null;
+  const k=!s.hand&&o.moves.includes('xc')&&(f==='xc'||!f&&chance(.2*o.iq+.05))?'xc':o.moves.includes('pull')&&(f==='pull'||!f&&chance(.18*o.iq+.05))?'pull':null;
+  if(k){o.force=null;o.ctrCool=t+rr(22,50);}
+  return k;
+}
+function counterMove(b,o,pu,k){
+  if(b.act!=='box'||b.pu[0]||b.pu[1]||pu.hit)return;
+  used(k);b.q=[];
+  if(k==='xc'){
+    // Outside the jab, and the rear hand over the top of it.
+    b.dfn={k:'slip',t:0,out:true,side:pu.i?1:-1,hand:pu.i?0:1,body:false,dur:.36,e:0};
+    if(throwPunch(b,o,'cross')){b.last.sp='xc';b.last.mul=1.1;b.last.ctr=true;}
+  }else{
+    // Back just out of reach, and in again as the hand goes home.
+    b.dfn={k:'pull',t:0,out:true,side:1,hand:pu.i?0:1,body:false,dur:.34,e:0};b.swing={t:.2,v:0,back:.55};
+    b.q=['cross'];b.qT=.2;b.ctrT=.9;b.spNext={sp:'pull',mul:1.2,until:t+.9};
+  }
+}
 const boxers=[null,null];
 function react(b,o,pu){
   if(b.act!=='box'||b.stun>1||pu.hit)return;
@@ -823,35 +918,42 @@ function brain(b,o,dt){
   const dx=o.x-b.x,dz=o.z-b.z,d=hyp(dx,dz)||.01,ux=dx/d,uz=dz/d,A=Math.atan2(dz,dx),S=b.S,hurt=clamp(b.stun,0,1),tired=b.fatigue;
   faceTo(b,A,dt,hurt>.3?3:8);
   b.planT-=dt;if(b.planT<=0)newPlan(b,o,d);
-  if(b.see){b.see.t-=dt;if(b.see.t<=0){const s=b.see;b.see=null;react(b,o,s.pu);}}
+  if(b.see){b.see.t-=dt;if(b.see.t<=0){const s=b.see;b.see=null;if(s.k)counterMove(b,o,s.pu,s.k);else react(b,o,s.pu);}}
   b.ctrT=Math.max(0,(b.ctrT||0)-dt);b.offT=Math.max(0,(b.offT||0)-dt);b.cool-=dt;
   const oUp=o.act==='box'&&!o.dn;
+  // A move of their own, if they have one and the moment is right. After a shift they go back to their own stance.
+  if(b.spec){if(b.spec.k==='dempsey')dempsey(b,o,d,dt);else feetShuffle(b,o,d,dt);}
+  else if(oUp&&!b.q.length)trySpecial(b,o,d,dt);
+  if(b.shiftT&&t>b.shiftT&&!b.pu[0]&&!b.pu[1]&&!b.q.length){b.ls=-b.ls;b.shiftT=0;}
   // Hands.
   if(b.q.length){
     b.qT-=dt;
     if(b.qT<=0&&hurt<.8&&oUp){
+      if(b.q[0]==='@shift'){b.q.shift();shiftStance(b);}
       const k=b.q[0],ft=k.startsWith('feint:'),key=ft?k.slice(6):k,need=d/(b.hgt/1.78)-PUNCH[key].best;
       if(need>.62*b.foot+.1){b.qT=.05;b.wait=(b.wait||0)+.05;if(b.wait>.5){b.q=[];b.wait=0;}}
       else if(throwPunch(b,o,key,ft)){b.q.shift();b.wait=0;const p=PUNCH[key];b.qT=ft?.2:(p.tw+p.ts)*(.95+.35*tired)/b.hand+rr(.0,.06);if(!b.q.length)b.cool=rr(.1,.5)+tired*.5;}
       else b.qT=.04;
     }
-  }else if(b.cool<=0&&oUp&&(!b.dfn||b.dfn.t>.2)&&hurt<.5&&!b.pu[0]&&!b.pu[1]){
+  }else if(b.cool<=0&&oUp&&(!b.dfn||b.dfn.t>.2)&&hurt<.5&&!b.pu[0]&&!b.pu[1]&&!b.spec){
     const inR=d<1.62;
     let rate=S.vol*1.28*Math.pow(72/b.kg,.16)*(1-.55*tired)*(b.plan==='finish'?2:b.plan==='rest'?.35:b.plan==='wait'?.6:b.plan==='press'||b.plan==='inside'?1.15:1)*(inR?1:.1);
     if(o.offT>0)rate*=2.5;
     if(chance(rate*dt))attack(b,o,d);
   }
   // Someone rushing in can be met with a check hook: a lead hook thrown while pivoting out of the way.
-  if(!b.q.length&&oUp&&hurt<.3&&d<1.25&&d>.7&&!b.pu[0]&&!b.pu[1]&&o.vx*-ux+o.vz*-uz>.75&&chance(S.ctr*b.iq*.8*dt)){b.q=['check'];b.qT=0;b.ctrT=.4;}
+  if(!b.q.length&&!b.spec&&oUp&&hurt<.3&&d<1.25&&d>.7&&!b.pu[0]&&!b.pu[1]&&o.vx*-ux+o.vz*-uz>.75&&chance(S.ctr*b.iq*.8*dt)){b.q=['check'];b.qT=0;b.ctrT=.4;}
   // Feet: how far away to be, which way to circle, and where the ropes are.
   let D=S.dist*(b.hgt/1.78)+(b.off||0);
   if(b.plan==='rest')D+=.28;if(b.plan==='inside')D=.62;if(b.plan==='finish')D=Math.min(D,.95);if(b.plan==='survive')D=1.8;if(b.plan==='wait')D+=.08;
   if(b.plan==='inout')D+=.24*sin(t*3.1+b.seed);
-  if(b.q.length&&hurt<.4)D=Math.min(D,PUNCH[b.q[0].replace('feint:','')].best*(b.hgt/1.78)+.04);
+  if(b.q.length&&hurt<.4&&b.q[0][0]!=='@')D=Math.min(D,PUNCH[b.q[0].replace('feint:','')].best*(b.hgt/1.78)+.04);
+  if(b.spec&&b.spec.k==='dempsey')D=.74*(b.hgt/1.78);
   const top=(1.12+.2*S.hop)*b.foot*(1-.38*tired)*(1-.4*hurt);
   let vr=clamp((d-D)*3.2,-top,top*(S.cut?1:.85));if(Math.abs(d-D)<.06)vr*=.3;
   let vt=b.cir*top*.5*S.circle*(b.plan==='angle'?1.8:b.plan==='rest'?.8:1)*(.55+.9*noise(t*.5+b.seed));
   if(S.cut&&d>D)vt+=S.cut*.6*(o.vx*-uz+o.vz*ux);
+  if(b.spec&&b.spec.k==='shuffle'){vr*=.2;vt=0;}
   let vx=ux*vr-uz*vt,vz=uz*vr+ux*vt;
   // Nobody good stays on the ropes. Turn off them, and circle the way that has room.
   const lim=RS-.75;
@@ -877,11 +979,16 @@ function boxSpec(b,T,dt){
   b.hopP+=dt*lerp(9.5,7,S.crouch)*(1-.4*tired);b.weaveP+=dt*(2.1+S.weave*1.6)*(1-.4*tired);
   const hp=S.hop*(1-.8*tired)*(1-hurt)*(b.pu[0]||b.pu[1]?.2:1);b.hop=hp*Math.max(0,sin(b.hopP));
   b.low+=((b.plan==='press'||b.plan==='inside'?.12:0)-b.low)*(1-Math.exp(-dt*3));
-  const cr=clamp(S.crouch+b.low+.08*tired,0,1);
+  const sp=b.spec,roll=sp&&sp.k==='dempsey'?sp:null,cr=clamp(S.crouch+b.low+.08*tired+(roll?.22:0),0,1);
   let f=0,s=sin(b.weaveP)*.085*S.weave*(1-.5*tired),dip=.05*S.weave*(1+cos(b.weaveP*2))*.5,sy=.52,hy=.42,lean=.05+.13*cr,tl=0;
+  // The roll: side to side and down through the middle, so the head draws a figure of eight.
+  if(roll){s=roll.amp*sin(roll.ph);dip+=.04+.13*Math.abs(cos(roll.ph));lean+=.06;tl-=.07*sin(roll.ph);}
   const gd=GUARDS[b.guard].h,hand=[gd[0].slice(),gd[1].slice()];
   // Tired hands drop, and hurt ones come up to cover.
   for(const h of hand){h[2]-=.1*tired;if(hurt>.1){h[0]=lerp(h[0],.17,hurt);h[2]=lerp(h[2],.2,hurt);}}
+  if(sp&&sp.k==='shuffle'){hand[0][2]-=.22;hand[1][2]-=.1;}
+  // A punch on the guard drives the gloves back toward the face.
+  if(b.jolt>.02){for(const h of hand){h[0]-=.07*b.jolt;h[2]-=.02*b.jolt;}b.jolt*=Math.exp(-dt*9);}
   if(hurt>.1){hand[0][1]=lerp(hand[0][1],.08,hurt);hand[1][1]=lerp(hand[1][1],-.08,hurt);}
   if(df){
     df.t+=dt;const inn=smooth(df.t/.12),e=inn*(1-smooth((df.t-df.dur)/.2));df.e=e;
@@ -909,11 +1016,11 @@ function boxSpec(b,T,dt){
   }
   b.fold=Math.max(0,(b.fold||0)-dt*2.2);const fo=b.fold;lean+=.2*fo;dip+=.12*fo;
   const wob=hurt*(.03+.035*sin(t*8.3+b.seed));
-  let hip=H*(.516-.1*cr)-dip*.62*k-wob+b.hop*.022;
-  const sn=b.snap,dk=Math.exp(-dt*11);
+  let hip=H*(.516-.1*cr)-dip*.62*k-wob+b.hop*.022+(sp&&sp.k==='shuffle'?.03*Math.abs(sin(sp.t*2*PI*2.6)):0);
+  b.snapK=Math.min(11,(b.snapK||11)+dt*9);const sn=b.snap,dk=Math.exp(-dt*b.snapK);
   b.snapY=(b.snapY||0)*dk;b.snapP=(b.snapP||0)*dk;
   const cf=f+lean*k,cs=s*k+hurt*.06*sin(t*3.1+b.seed),ch=hip+H*.285-dip*.4*k*.62-.02*cr+.004*sin(t*(5+4*tired))*(1+3*tired);
-  T[HF]=f*.4-.01*cr;T[HS]=s*.4;T[HH]=hip;T[HY]=-ls*hy;T[CF]=cf+sn[0]*.35;T[CS]=cs+sn[1]*.35;T[CH]=ch;T[SY]=-ls*sy;T[TL]=tl;
+  T[HF]=f*.4-.01*cr-.09*fo+sn[0]*.12;T[HS]=s*.4;T[HH]=hip;T[HY]=-ls*hy;T[CF]=cf+sn[0]*.45;T[CS]=cs+sn[1]*.45;T[CH]=ch;T[SY]=-ls*sy;T[TL]=tl;
   T[DF]=cf+.045+.02*cr+sn[0];T[DS]=cs*1.12+sn[1];T[DH]=ch+H*.108+sn[2]-.03*hurt;
   sn[0]*=dk;sn[1]*=dk;sn[2]*=dk;
   for(let j=0;j<2;j++){const i=j?1-leadI(b):leadI(b),o=RF+i*3,h=hand[j];T[o]=cf+h[0]*k;T[o+1]=cs+h[1]*ls*k;T[o+2]=ch+h[2]*k+(b.hop||0)*.01;}
@@ -1230,7 +1337,7 @@ function newBout(){
 function setPhase(p){bout.phase=p;bout.T=0;bout.step=0;scoreDirty=true;}
 function startRound(){
   bout.round++;stats.rounds++;bout.clock=60;bout.warned=false;bout.clinch=null;bout.cnt=null;bell(1);
-  for(const b of boxers){b.act='box';b.sit=0;b.kneel=0;b.path=null;b.plan=null;b.planT=0;b.q=[];dropPunches(b);b.cool=rr(.6,1.4);b.stun=0;b.wait=0;b.roundDowns=0;b.unanswered=0;b.dn=null;b.want=null;b.dfn=null;b.see=null;b.liver=0;b.warm=false;b.crouch=0;b.sid=(b.sid||0)+1;b.waitFor=null;b.seatAt=null;b.lean=0;b.arm='side';b.rd={thrown:0,clean:0,val:0,def:0,slips:0,kd:0};}
+  for(const b of boxers){b.act='box';b.sit=0;b.kneel=0;b.path=null;b.plan=null;b.planT=0;b.q=[];dropPunches(b);b.cool=rr(.6,1.4);b.stun=0;b.wait=0;b.roundDowns=0;b.unanswered=0;b.dn=null;b.want=null;b.dfn=null;b.see=null;b.liver=0;b.warm=false;b.crouch=0;b.spec=null;b.ls=b.south?1:-1;b.shiftT=0;b.spNext=null;b.force=null;b.spCool=t+rr(4,18);b.sid=(b.sid||0)+1;b.waitFor=null;b.seatAt=null;b.lean=0;b.arm='side';b.rd={thrown:0,clean:0,val:0,def:0,slips:0,kd:0};}
   ref.mode='follow';table.cardT=0;setPhase('round');
   log(`Round ${bout.round}${bout.round===bout.rounds?', the last':''}`);
 }
@@ -1374,7 +1481,7 @@ function slipUp(q){
 }
 function endRound(){
   const B=bout;bell(1);B.clinch=null;scoreRound();
-  for(const b of boxers){b.q=[];dropPunches(b);b.dfn=null;b.see=null;b.stumble=0;b.liver=0;b.fold=0;b.dash=b.swing=null;b.ring=0;}
+  for(const b of boxers){b.q=[];dropPunches(b);b.dfn=null;b.see=null;b.stumble=0;b.liver=0;b.fold=0;b.dash=b.swing=null;b.ring=0;b.spec=null;b.shiftT=0;b.ls=b.south?1:-1;}
   if(B.round>=B.rounds){log(`The final bell. ${B.rounds} rounds done`);heat(.8,-1);ref.mode='centre';ref.sign='behind';for(const b of boxers){const hug=chance(.6);b.act='walk';const q=M(b.side,-.3,.3);run(b,[[[[q[0],q[1],PH]],1],()=>{b.want=inAng(b.side);b.arm=hug?'touch':'side';}]);}setPhase('cards');return;}
   setPhase('break');ref.mode='wait';table.card=B.round+1;
   for(let s=0;s<2;s++)cornerBreak(s);
@@ -1600,6 +1707,8 @@ function updateAmbient(dt){
   // Drops land on the canvas, or on the lot if they were knocked that far.
   for(const p of parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.h+=p.vh*dt;p.vh-=G*dt;if(p.h<(Math.abs(p.x)<AP&&Math.abs(p.z)<AP?PH:0)+.01){p.dead=true;if(p.kind==='blood'&&Math.abs(p.x)<RS&&Math.abs(p.z)<RS&&stains.length<220)stains.push({x:p.x,z:p.z,r:p.r*1.3,a:.7});}}
   for(let i=parts.length-1;i>=0;i--)if(parts[i].dead)parts.splice(i,1);
+  for(const f of hits)f.t+=dt;for(let i=hits.length-1;i>=0;i--)if(hits[i].t>=hits[i].d)hits.splice(i,1);
+  shake*=Math.exp(-dt*8);
   if(t<steam.until&&chance(dt*7))steam.p.push({x:0,y:0,a:0,s:rr(.7,1.2),d:rr(-.2,.3)});
   for(const p of steam.p){p.a+=dt/3.4;p.x+=p.d*dt;p.y+=.55*dt;}steam.p=steam.p.filter(p=>p.a<1);
   for(const r of ropes){const f=(r.want-r.a)*(r.want>r.a?900:260)-r.v*(r.want>r.a?40:9);r.v+=f*dt;r.a+=r.v*dt;r.a=clamp(r.a,-.12,.5);r.want=0;for(let i=0;i<4;i++){r.dv[i]+=((r.dyW[i]-r.dy[i])*340-r.dv[i]*17)*dt;r.dy[i]+=r.dv[i]*dt;r.dyW[i]=0;}}
@@ -1638,7 +1747,9 @@ function update(dt){
   runSched();flow(dt);
   const[a,b]=boxers;
   if(a&&b){
-    for(const p of boxers)if(!p.away)tickBoxer(p,dt);
+    // A hard punch holds the two of them where they are for a few frames.
+    const bd=hitStop>0?dt*.12:dt;if(hitStop>0)hitStop-=dt;
+    for(const p of boxers)if(!p.away)tickBoxer(p,bd);
     const up=p=>!p.away&&(p.act==='box'||p.act==='clinch');
     if(up(a)&&up(b)){const dx=b.x-a.x,dz=b.z-a.z,d=hyp(dx,dz),m=bout.clinch?.4:.5;if(d<m&&d>1e-4){const p=(m-d)/2;a.x-=dx/d*p;a.z-=dz/d*p;b.x+=dx/d*p;b.z+=dz/d*p;}}
     const ax=a.away?0:a.x,az=a.away?0:a.z,bx=b.away?0:b.x,bz=b.away?0:b.z,q=1-Math.exp(-dt*3);focus.x+=((ax+bx)/2-focus.x)*q;focus.z+=((az+bz)/2-focus.z)*q;
@@ -2105,6 +2216,7 @@ function drawFloorItems(list){
 }
 let ringList=[];
 function draw(){
+  if(shake>.03){const a=3.4*shake;cv.style.transform=`translate(${(a*sin(t*83)).toFixed(2)}px,${(a*cos(t*61)).toFixed(2)}px)`;cv.jar=true;}else if(cv.jar){cv.style.transform='';cv.jar=false;}
   reset(ctx);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.drawImage(groundC,0,0);
   for(const p of E.planes){const y=p.y*H;circ(p.x,y,1.4*DPR,'#e8ecff');if(p.ph%1<.15)circ(p.x-4*DPR,y,1.4*DPR,'#ff4a4a');}
   for(const w of WINDOWS){w.fade=Math.min(1,(w.fade===undefined?1:w.fade)+.05);const a=w.on?w.fade:1-w.fade;if(a<=.02)continue;const q=P3(w.w?w.u:-WALL,w.w?-WALL:w.u,w.h);if(q[1]<-3*k||q[0]<-2*k||q[0]>W+2*k)continue;
@@ -2150,6 +2262,15 @@ function draw(){
   L.push({d:0,f:()=>drawPost(-1,1,RED)},{d:0,f:()=>drawPost(1,-1,BLUE)});
   L.sort((a,b)=>a.d-b.d);for(const q of L)q.f?q.f():drawPart(q,0);for(const p of ring)if(p.has)extras(p);
   for(const p of parts){const q=pr([p.x,p.z,p.h]);circ(q[0],q[1],p.r*kr,p.kind==='blood'?'#b3121e':'rgba(236,244,255,.8)');}
+  // Where a punch has just landed: a burst of short spikes and a ring, bigger for a bigger punch, duller on a guard.
+  for(const f of hits){
+    const u=f.t/f.d,q=pr(f.p),blk=f.kind==='block',F=Math.min(f.F,1.9),R=(.06+.17*F)*kr,n=blk?5:6+Math.round(F*3),r0=R*(.28+.75*u),col=blk?'#c5cde6':u<.35?'#ffffff':'#ffe6a8';
+    ctx.globalAlpha=(1-u*u)*(blk?.6:.95);ctx.fillStyle=ctx.strokeStyle=col;ctx.beginPath();
+    for(let i=0;i<n;i++){const a=f.rot+i/n*2*PI,c=cos(a),s=sin(a)*.86,l=R*(i%2?.55:1)*(1-.45*u),w=R*.11*(1-.5*u);ctx.moveTo(q[0]+c*r0-s*w,q[1]+s*r0+c*w);ctx.lineTo(q[0]+c*(r0+l),q[1]+s*(r0+l));ctx.lineTo(q[0]+c*r0+s*w,q[1]+s*r0-c*w);}
+    ctx.fill();
+    if(!blk){ctx.lineWidth=Math.max(.5,R*.1*(1-u));ctx.beginPath();ctx.ellipse(q[0],q[1],R*(.35+.8*u),R*(.35+.8*u)*.86,0,0,7);ctx.stroke();if(u<.3){ctx.globalAlpha=.9*(1-u/.3);circ(q[0],q[1],R*.36,'#ffffff');}}
+    ctx.globalAlpha=1;
+  }
   drawRopes(true);drawPost(1,1,'#d8d8e4');
   drawFloorItems(front);drawCard();
   // Beams from the floodlights, hung with dust, and phones going off in the crowd.
@@ -2179,13 +2300,17 @@ function updateUI(){
 
 /* ---------- start ---------- */
 // ?debug exposes the live state for poking at in the console.
-if(DEBUG)window.BX={dbg,proj:P3,WALL,AP,RS,PH,props,movers,spots,tok,officials,stools,ropes,GATE,offScreen,locOf,get paused(){return NightCity.paused;},pause(){NightCity.paused=true;},resume(){NightCity.paused=false;},boxers,bout,ref,judges,seconds,doctor,keeper,mopper,crowd,stats,E,mood,SCHED,PUNCH,STYLES,DIVISIONS,GUARDS,get t(){return t;},
+if(DEBUG)window.BX={dbg,hits,impact,proj:P3,WALL,AP,RS,PH,props,movers,spots,tok,officials,stools,ropes,GATE,offScreen,locOf,get paused(){return NightCity.paused;},pause(){NightCity.paused=true;},resume(){NightCity.paused=false;},boxers,bout,ref,judges,seconds,doctor,keeper,mopper,crowd,stats,E,mood,SCHED,PUNCH,STYLES,DIVISIONS,GUARDS,get t(){return t;},
   stepOnce(){update(1/60);},
   run(s){for(let i=0;i<s*60;i++)update(1/60);draw();NightCity.refresh();},step(s){for(let i=0;i<s*60;i++)update(1/60);},draw,
   fire(e){return SPAWN[e]&&SPAWN[e]();},
   skip(){for(let i=0;i<60*200&&!(bout.phase==='round'&&bout.clock<58);i++)update(1/60);},
   down(kind,side){const o=boxers[side||0],b=other(o);if(!o||o.act!=='box')return false;o.dmg+=8;goDown(b,o,kind||'timber',1.3,kind==='spin'?1:0);return true;},
   throwIt(k,side){const b=boxers[side||0];return throwPunch(b,other(b),k);},
+  // Throw a punch that is sure to land clean at its usual force, for looking at what a hit does.
+  // Have a boxer do one of the moves in MOVEN now. For the two counters the other boxer throws the jab to counter.
+  special(k,side){const b=boxers[side||0],o=other(b);if(b.act!=='box'||!MOVEN[k])return false;if(!b.moves.includes(k))b.moves.push(k);b.force=k;b.spec=null;b.q=[];if(k==='xc'||k==='pull'){b.see=null;b.dfn=null;dropPunches(b);throwPunch(o,b,'jab');}return true;},
+  landIt(k,side){const b=boxers[side||0];if(!throwPunch(b,other(b),k))return false;b.last.sure=true;return true;},
   // Enlarge the scene around a point, for checking poses. zoom() with nothing goes back.
   zoom(x,z,h,f){ZOOM=f?[x,z,h,f]:null;build();draw();},
   state(){return{t:+t.toFixed(1),phase:bout.phase,round:bout.round,clock:+bout.clock.toFixed(1),boxers:boxers.map(b=>b&&{name:b.name,style:b.style,guard:b.guard,act:b.act,fatigue:+b.fatigue.toFixed(2),dmg:+b.dmg.toFixed(1),thrown:b.tot.thrown,landed:b.tot.landed,downs:b.downs,inj:b.inj}),crowd:crowd.length,stats};}};
