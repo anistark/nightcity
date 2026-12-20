@@ -35,6 +35,7 @@ Each scene is a small set of rules fed by one random generator. Nothing is a sto
 | [Lantern Flight](lantern-flight/) | A dragon lights paper lanterns with its breath above a sea of moonlit clouds and mountain temples | [@indivar0508](https://github.com/indivar0508) |
 | [Snorlax](snorlax/) | Snorlax naps under a fruit tree while the leaf shadows move across its belly | [@indivar0508](https://github.com/indivar0508) |
 | [Charizard](charizard/) | Charizard wakes just long enough to breathe life back into a lakeside campfire | [@indivar0508](https://github.com/indivar0508) |
+| [Ringside](boxing-ring/) | Boxing in an open lot, in isometric view: one-minute rounds across seventeen weight classes, five styles, real dodges and counters, falls worked out by physics, and a crowd, a referee and judges who sometimes wander off | [@anistark](https://github.com/anistark) |
 
 ## The approach
 
@@ -66,7 +67,7 @@ Any scene can run as the live background of another site or app. Paste one line 
 <script src="https://anistark.github.io/nightcity/embed.js" data-scene="pixel-city" async></script>
 ```
 
-`data-scene` is `pixel-city`, `basketball-court`, `rain-window`, `shoreline`, `bus-stop`, `one-sock`, `coffee-window`, `tennis-court`, `bonfire`, `diwali-night`, `snow-bubble`, `aurora`, `sakura-bus-stand`, `mandala`, `starry-nights`, `windy-hill`, `afterglow`, `violet-hour`, `room`, `slow-smoke`, `night-drive`, `sunset-drive`, `cricket-nets`, `lantern-flight`, `snorlax` or `charizard`. Add `data-target="#hero"` to fill one element instead of the page, `data-dim="0.4"` to darken the scene under your text, or `data-quality="high"` for full resolution. The scene runs in an iframe, ignores clicks, is hidden from screen readers, and pauses while scrolled out of view.
+`data-scene` is `pixel-city`, `basketball-court`, `rain-window`, `shoreline`, `bus-stop`, `one-sock`, `coffee-window`, `tennis-court`, `bonfire`, `diwali-night`, `snow-bubble`, `aurora`, `sakura-bus-stand`, `mandala`, `starry-nights`, `windy-hill`, `afterglow`, `violet-hour`, `room`, `slow-smoke`, `night-drive`, `sunset-drive`, `cricket-nets`, `lantern-flight`, `snorlax`, `charizard` or `boxing-ring`. Add `data-target="#hero"` to fill one element instead of the page, `data-dim="0.4"` to darken the scene under your text, or `data-quality="high"` for full resolution. The scene runs in an iframe, ignores clicks, is hidden from screen readers, and pauses while scrolled out of view.
 
 Each scene's share dialog has an **Embed** option with snippets for HTML, a plain iframe, React, Vue, React Native and Flutter, plus the Content Security Policy line a site may need and a note on transparent backgrounds. Its Markdown snippet is for a README or a note, where a scene can't run: it shows a short looping clip of the scene across the full width, which links to it.
 
