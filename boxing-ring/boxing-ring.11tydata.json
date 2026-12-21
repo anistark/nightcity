@@ -1,0 +1,17 @@
+{
+  "tags": "scene",
+  "order": 27,
+  "added": "2026-12-20",
+  "author": "anistark",
+  "title": "Ringside",
+  "description": "Boxing under the open sky, one-minute rounds. Every fighter has a weight, a style and a guard, and no two bouts go the same way.",
+  "ogTitle": "Ringside | Night City",
+  "ogImage": "boxing-ring/assets/images/og.jpg",
+  "ogPath": "boxing-ring/",
+  "ogAlt": "Ringside: two boxers trading punches in a floodlit open-air ring, with a crowd on folding chairs and neon on the brick walls",
+  "canvasLabel": "Animated boxing ring in an open lot at night, two boxers fighting while a crowd, judges and a referee watch",
+  "share": "One-minute rounds in an open-air ring, and no two bouts alike. This fight night was seeded at {seed}.",
+  "stats": [["bouts", "bouts,"], ["rounds", "rounds,"], ["landed", "punches landed,"], ["downs", "knockdowns."]],
+  "footTail": ". Tap the scene to hide this",
+  "card": "Two boxers, one-minute rounds and a crowd on folding chairs in an open lot. They duck through the ropes or vault them, hand off their robes and fight in their own styles, and anyone can be caught, counted over or saved by a good corner."
+}
