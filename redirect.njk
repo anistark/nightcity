@@ -7,6 +7,7 @@ permalink: "{{ r.from }}"
 eleventyExcludeFromCollections: true
 ---
 {#- A page that moved. GitHub Pages can't send real redirects, so this forwards in the browser and keeps any ?query and #hash. -#}
+{%- set target = (page.url | root) + r.to -%}
 <!doctype html>
 <html lang="en">
 <head>
@@ -14,10 +15,10 @@ eleventyExcludeFromCollections: true
 <title>Moved | Night City</title>
 <meta name="robots" content="noindex">
 <link rel="canonical" href="{{ site.url }}{{ r.to }}">
-<meta http-equiv="refresh" content="0; url={{ r.to }}">
-<script>location.replace(new URL('{{ r.to }}',location.href).href+location.search+location.hash);</script>
+<meta http-equiv="refresh" content="0; url={{ target }}">
+<script>location.replace(new URL('{{ target }}',location.href).href+location.search+location.hash);</script>
 </head>
 <body>
-<p>This page moved to <a href="{{ r.to }}">{{ site.url }}{{ r.to }}</a>.</p>
+<p>This page moved to <a href="{{ target }}">{{ site.url }}{{ r.to }}</a>.</p>
 </body>
 </html>
