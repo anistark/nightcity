@@ -1,0 +1,17 @@
+{
+  "tags": "scene",
+  "order": 28,
+  "added": "2026-12-23",
+  "author": "indivar0508",
+  "title": "Badminton",
+  "description": "A late doubles game above the railway. Four players trade clears, spinning drops and steep smashes under the lights.",
+  "ogTitle": "Badminton | Night City",
+  "ogImage": "badminton/assets/images/og.jpg",
+  "ogPath": "badminton/",
+  "ogAlt": "A doubles rally on a jade court in a floodlit hall overlooking Night City",
+  "canvasLabel": "Four badminton players move in pairs on an indoor court. A white shuttle crosses the net as trains pass the windows.",
+  "share": "Doubles after dark at Night City. My game began at {seed}.",
+  "stats": [["points","points."],["hits","shots."],["smashes","smashes."],["longest","shots in the longest rally."],["games","games."]],
+  "footTail": ". Tap the scene to hide this",
+  "card": "A doubles game high above the last train home. A soft touch at the tape can turn into a full jump smash."
+}
