@@ -1,0 +1,50 @@
+{
+  "tags": "scene",
+  "order": 28,
+  "added": "2026-12-23",
+  "author": "indivar0508",
+  "title": "DBZ Saiyan Clash",
+  "description": "Goku and Vegeta clash in a sandstone canyon at dusk. Goku calls on Kaioken as Vegeta draws power from an artificial moon.",
+  "ogTitle": "DBZ Saiyan Clash | Night City",
+  "ogImage": "dbz-saiyan-clash/assets/images/og.jpg",
+  "ogPath": "dbz-saiyan-clash/",
+  "ogAlt": "Goku and Vegeta charge blue and violet energy in a split close-up",
+  "canvasLabel": "Goku in orange and Vegeta in white and gold armor fight above a rocky valley. Goku powers up in a red Kaioken aura. The fighters can clash beams or dodge a solo blast. Heavy blows can destroy shirts and armor. Vegeta raises a Power Ball and becomes a Great Ape. Krillin throws Goku a Senzu bean. Vegeta sometimes intercepts it.",
+  "share": "Goku vs. Vegeta in DBZ Saiyan Clash. My fight began at {seed}.",
+  "stats": [
+    [
+      "strikes",
+      "strikes."
+    ],
+    [
+      "blocks",
+      "blocks."
+    ],
+    [
+      "dodges",
+      "dodges."
+    ],
+    [
+      "clashes",
+      "beam clashes."
+    ],
+    [
+      "kaiokens",
+      "Kaioken bursts."
+    ],
+    [
+      "forms",
+      "Great Ape transformations."
+    ],
+    [
+      "beans",
+      "Senzu beans eaten."
+    ],
+    [
+      "steals",
+      "beans stolen."
+    ]
+  ],
+  "footTail": ". Tap the scene to hide this",
+  "card": "Goku and Vegeta trade blows above a canyon at dusk. Watch for Kaioken, Great Ape Vegeta and a Senzu bean flying across the battlefield."
+}

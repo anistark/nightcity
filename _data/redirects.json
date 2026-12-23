@@ -1,3 +1,5 @@
 [
-  { "from": "license.html", "to": "license/" }
+  { "from": "license.html", "to": "license/" },
+  { "from": "night-duel/index.html", "to": "dbz-saiyan-clash/" },
+  { "from": "night-duel/embed/index.html", "to": "dbz-saiyan-clash/embed/" }
 ]
