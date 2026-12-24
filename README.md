@@ -34,7 +34,7 @@ Each scene is a small set of rules fed by one random generator. Nothing is a sto
 | [Cricket Nets](cricket-nets/) | A bowler runs in under the floodlights, a batter drives a yellow ball into the net and a train passes under a moonlit skyline | [@indivar0508](https://github.com/indivar0508) |
 | [Lantern Flight](lantern-flight/) | A dragon lights paper lanterns with its breath above a sea of moonlit clouds and mountain temples | [@indivar0508](https://github.com/indivar0508) |
 | [Snorlax](snorlax/) | Snorlax naps under a fruit tree while the leaf shadows move across its belly | [@indivar0508](https://github.com/indivar0508) |
-| [Charizard](charizard/) | Charizard wakes just long enough to breathe life back into a lakeside campfire | [@indivar0508](https://github.com/indivar0508) |
+| [Charizard](charizard/) | Charmander chases a dragonfly and tends the campfire while Charizard dozes by the lake | [@indivar0508](https://github.com/indivar0508) |
 | [Ringside](boxing-ring/) | Boxing in an open lot, in isometric view: one-minute rounds across seventeen weight classes, five styles, real dodges and counters, falls worked out by physics, and a crowd, a referee and judges who sometimes wander off | [@anistark](https://github.com/anistark) |
 
 ## The approach
