@@ -10,8 +10,16 @@ const clamp=x=>max(0,min(1,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const stream=key=>N.sfc32(...N.cyrb128(N.seed+'/'+key));
 const meadow=rr(0,2000);
+// A lost layer comes back empty. Repaint from the same seed, even when motion is paused.
+function restore(){
+  if(!ground)return;
+  ground=canopy=tree=null;
+  requestAnimationFrame(draw);
+}
+canvas.addEventListener('contextrestored',restore);
 function layer(w,h,paint){
   const c=document.createElement('canvas');
+  c.addEventListener('contextlost',restore);
   c.width=w;c.height=h;
   const prev=g;g=c.getContext('2d');paint();g=prev;
   return c;
@@ -36,6 +44,12 @@ function turn(x,y,a){
 function view(){
   g.translate(W*(.5+.085*angle),H*.5);
   g.scale(S,S);g.rotate(angle);g.translate(-960,-(558+102*angle));
+}
+
+// Back through view(), including the rotation on phones. The flight begins beyond the frame.
+function meadowPoint(u,v){
+  const x=(u-.5-.085*angle)*W/S,y=(v-.5)*H/S;
+  return {x:960+cos(angle)*x+sin(angle)*y,y:558+102*angle+cos(angle)*y-sin(angle)*x};
 }
 
 // The ground and the overhanging leaves are painted once from separate streams.
@@ -239,7 +253,7 @@ function snorlax(p){
   g.restore();
   foot(1670,697,.43+p.toe*.095,.98);
   foot(1283,1164,.94+.018*sin(t*1.2),1.19);
-  g.save();g.translate(0,-b*.78);turn(962,167,.018*sin(t));
+  g.save();g.translate(0,-b*.78);turn(962,167,p.pawTurn);
   path(blue,'M707 264 Q750 213 834 164 L1050 105 Q1100 128 1108 180 L1054 182 Q993 283 850 218 Q810 216 776 244 L738 257Z');
   path(wash(882,155,189,'#5686a4','#33698d','#214873'),
     'M817 193 Q808 97 906 56 C1000 22 1113 101 1056 178 Q979 295 817 193Z');
@@ -248,10 +262,71 @@ function snorlax(p){
   g.restore();
 }
 
-const counts={breaths:0,twitches:0,leaves:0};
+const counts={breaths:0,twitches:0,leaves:0,gusts:0};
 let breath=rr(0,.09),period=rr(4,5.5),depth=rr(26,48),twitch=-5,toe=-3;
-let nextEar=rr(1.5,3.4),nextToe=expo(6),nextLeaf=rr(.3,2.4),leaf=null;
-const pollen=Array.from({length:51},()=>({x:N.R(),y:N.R(),phase:rr(0,20)}));
+let nextEar=rr(1.5,3.4),nextToe=expo(6),nextLeaf=rr(.25,1.8),nextGust=rr(2.7,6.2);
+let wind=0,waft=0,gust=null,butterfly,nextVisit=rr(7,18);
+const leaves=[];
+const pollen=Array.from({length:51},()=>({x:N.R(),y:N.R(),phase:rr(0,20),s:rr(.5,1.4)}));
+const tones=[
+  ['#ffcf50','#d88424'],['#a7d849','#568e31'],['#f78c44','#c65527'],
+  ['#66ca6b','#309352'],['#dbde52','#81af3b']
+];
+function shed(n){
+  const bough=rr(.61,.98);
+  for(let i=0;i<n;i++){
+    const branch=bough+rr(-.038,.038),height=rr(470,680),ground=rr(241,1000);
+    leaves.push({start:t+i*rr(.22,.52),branch,height,ground,x:1920*branch,y:ground,z:height,
+      vx:rr(-154,-68),vy:rr(-30,36),vz:-64,phase:rr(0,2*PI),curl:rr(2.35,3.8),a:rr(-1,1),
+      size:rr(.46,.77),weight:rr(.53,.96),color:N.pick(tones),rest:0,landed:false});
+  }
+  counts.leaves+=n;
+  N.log(n===1?'A leaf breaks free.':n===2?'Two leaves tumble together.':'A few leaves rustle overhead.');
+}
+function windAt(x,y){
+  return wind+.2*(noise(t*.89+x*.0017-y*.0009)-.5);
+}
+function flutter(l,dt){
+  const breeze=windAt(l.x,l.y);
+  if(l.rest){
+    const tickle=((l.x-526)/147)**2+((l.y-325)/119)**2<1;
+    const exhale=breath>.45&&breath<.7&&tickle;
+    if(!exhale&&(t<l.rest||abs(breeze)<.28+.31*l.weight))return;
+    if(exhale){
+      twitch=t;counts.twitches++;
+      N.log('A soft snort sends a leaf spinning.');
+    }
+    l.rest=0;
+    l.vx=exhale?-205:breeze*280;
+    l.vy=exhale?-156:24*sin(l.phase);
+    l.vz=exhale?142:65+126*abs(breeze);
+  }
+  // Broadside the leaf hangs in the air. Edge on it slips down more quickly.
+  const lift=abs(breeze),air=clamp(l.z/74);
+  l.phase+=l.curl*dt*(.44+.56*air);
+  const rock=sin(l.phase);
+  const flow=l.landed?516*breeze:188*breeze-76;
+  l.vx+=(flow/l.weight+air*136*rock-l.vx)*dt*1.94;
+  l.vy+=(21*breeze+air*22*cos(l.phase)-l.vy)*dt;
+  const fall=(116+113*rock*rock)*l.weight;
+  l.vz+=dt*2.35*((l.landed?145*lift:0)-fall-l.vz);
+  l.x+=l.vx*dt;l.y+=l.vy*dt;l.z+=l.vz*dt;
+  l.a+=dt*air*(.99*l.curl*cos(l.phase)+.47*breeze);
+  if(l.z<=0){
+    l.z=0;
+    if(l.landed&&abs(l.vx)>64){
+      l.vx*=Math.exp(-dt*8);
+      l.a+=dt*l.vx*.002;
+      return;
+    }
+    const belly=((l.x-1034)/455)**2+((l.y-536)/376)**2<1;
+    if(!l.landed&&belly)N.log('A leaf rides the rise of the belly.');
+    l.landed=true;
+    l.rest=t+rr(.9,2.6);
+    if(((l.x-318)/120)**2+((l.y-480)/120)**2<1){twitch=t;counts.twitches++;}
+    if(((l.x-1670)/126)**2+((l.y-676)/190)**2<1)toe=t;
+  }
+}
 function update(dt){
   t+=dt;breath+=dt/period;
   if(breath>=1){
@@ -263,64 +338,162 @@ function update(dt){
     counts.twitches++;N.log('One ear flicks in the breeze.');
   }
   if(t>=nextToe){toe=t;nextToe=t+5+expo(12);}
-  if(t>=nextLeaf){
-    const fall=rr(3.1,4.6),rest=rr(4,8);
-    leaf={start:t,x:rr(904,1120),y:rr(435,599),fall,rest,angle:rr(-.9,.45),gold:N.chance(.28)};
-    nextLeaf=t+fall+rest+5+expo(8);
-    N.log('A leaf tumbles down from the tree.');
+  if(t>=nextGust){
+    const duration=rr(2.1,6.5);
+    gust={start:t,duration,strength:rr(.62,1.17)*(N.chance(.76)?-1:1)};
+    nextGust=t+duration+1.2+expo(6);
+    counts.gusts++;
+    N.log('The breeze ripples through the grass.');
   }
-  if(leaf){
-    const age=t-leaf.start;
-    if(!leaf.landed&&age>=leaf.fall){
-      leaf.landed=true;counts.leaves++;N.log('The leaf settles and rises with each breath.');
+  const u=gust?clamp((t-gust.start)/gust.duration):0;
+  wind=-.08+.45*(noise(meadow+t*.18)-.5)+(gust?gust.strength*sin(PI*u)**2:0);
+  waft+=dt*wind;
+  if(t>=nextLeaf){
+    if(wind<.14)shed(abs(wind)>.62?N.ri(1,3):N.chance(.1)?2:1);
+    nextLeaf=t+11+expo(15);
+  }
+  for(let i=leaves.length-1;i>=0;i--){
+    const l=leaves[i],age=t-l.start;
+    if(age<0)continue;
+    flutter(l,dt);
+    if(l.x < -2200||l.x>4120||l.y < -2300||l.y>3400)leaves.splice(i,1);
+  }
+  if(!butterfly&&t>=nextVisit){
+    const perch=leaves.filter(l=>l.rest&&l.x>162&&l.x<1740&&l.y>124&&l.y<940);
+    if(perch.length&&abs(wind)<.32){
+      const land=t+rr(3.1,5.1);
+      butterfly={leaf:N.pick(perch),start:t,land,side:N.pick([-1,1]),inY:rr(.1,.88),outY:rr(.07,.85),
+        tone:N.pick(['#67dbff','#b497ff','#ffb349']),leave:land+rr(1.6,5),flight:rr(3.8,6)};
+      N.log('A butterfly flutters down towards a leaf.');
     }
-    if(age>leaf.fall+leaf.rest+4)leaf=null;
+    nextVisit=t+2;
+  }
+  if(butterfly){
+    const b=butterfly;
+    if(t<b.leave&&(!b.leaf.rest||abs(wind)>.48))b.leave=t;
+    if(t<=b.leave){b.x=b.leaf.x;b.y=b.leaf.y;}
+    if(t>b.leave+b.flight){butterfly=null;nextVisit=t+7+expo(18);}
   }
   N.stats(counts);
 }
 function pose(){
   const wave=sin(PI*breath)**2;
   const rise=depth*wave;
-  return {rise,twitch:sin((t-twitch)*18)*(1-smooth((t-twitch)/.75)),
+  return {rise,pawTurn:.018*sin(t),twitch:sin((t-twitch)*18)*(1-smooth((t-twitch)/.75)),
     toe:sin((t-toe)*8)*(1-smooth((t-toe)/1.5)),sigh:wave**2*(depth-27)/28};
 }
-function leafAt(p){
-  const a=t-leaf.start,land=clamp(a/leaf.fall),fly=clamp((a-leaf.fall-leaf.rest)/4);
-  const lift=1-land;
-  const x=leaf.x+855*lift+141*sin(land*PI*4)*lift-1250*fly;
-  const y=leaf.y-581*lift+76*sin(land*PI*5)*lift-320*fly-135*sin(PI*fly*3)-p.rise*.49;
-  g.save();g.translate(x,y);g.rotate(leaf.angle+lift*11+fly*13-.003*p.rise);
-  g.globalAlpha=smooth(land*4)*(1-smooth((fly-.63)/.36));
-  oval('#62391931',7+lift*74,10+lift*53,54,19,-.14);
-  g.scale(1,1-.67*sin(9*lift+8*fly)**2);
-  path(leaf.gold?'#d8922e':'#599532','M-56 9 Q-23 -47 50 -6 Q18 36 -56 9');
-  path(leaf.gold?'#ffcc52':'#96c943','M-56 9 Q-23 -47 50 -6 Q3 -14 -56 9');
-  stroke('#658b28',3,'M-68 15 Q-19 -9 46 -6 M-17 -3 L5 14 M-4 -5 L16 -18');
+// A resting leaf and its visitor move with the same patch of fur.
+function surface(x,y,p){
+  const belly=smooth(2-2*(((x-1035)/492)**2+((y-543)/421)**2));
+  const head=smooth(1-((x-490)/221)**2-((y-367)/211)**2);
+  const paw=smooth(3-3*(((x-940)/147)**2+((y-142)/106)**2));
+  const foot=smooth(3-3*(((x-1670)/132)**2+((y-697)/203)**2));
+  const rise=p.rise*((belly*clamp((964-y)/766)+.2*head)*(1-paw)+.78*paw);
+  const a=.095*p.toe*foot,b=p.pawTurn*paw;
+  return {x:x-a*(y-697)-b*(y-167),y:y-rise+a*(x-1670)+b*(x-962),tilt:a+b-.002*rise};
+}
+function visitor(b,p){
+  const approach=1-smooth((t-b.start)/(b.land-b.start)),leave=smooth((t-b.leave)/b.flight);
+  const arrive=approach*(1-leave),flight=arrive+leave;
+  const spot=surface(b.x,b.y,p);
+  const from=meadowPoint(.5-.59*b.side,b.inY),to=meadowPoint(.5+.59*b.side,b.outY);
+  const sweep=sin(PI*flight);
+  const x=spot.x+(from.x-spot.x)*arrive+(to.x-spot.x)*leave+sweep*(97*sin(3*t)+121*wind);
+  const y=spot.y+(from.y-spot.y)*arrive+(to.y-spot.y)*leave-sweep*(152+66*cos(4*t));
+  if(N.DEBUG&&(t-b.start<1/60||b.leave+b.flight-t<1/60)){
+    const point=g.getTransform().transformPoint({x,y});
+    console.assert(point.x<0||point.x>W,'Butterfly must cross the edge of the meadow');
+  }
+  const lift=clamp(flight*5);
+  g.save();
+  oval('#362f6026',x+4+24*lift,y+5+34*lift,21,8);
+  g.translate(x,y);g.rotate(b.side*(1.25+.32*sin(t*3))+.46*sweep*sin(4*t));
+  const spread=.78+.17*sin(t*3.7)+lift*(.39*sin(t*26)-.18);
+  for(const side of [-1,1]){
+    g.save();g.scale(side*spread,1);
+    oval('#392c62',16,-7,22,12,-.64);
+    oval(b.tone,15,-7,17,9,-.64);
+    oval('#392c62',12,8,13,9,.36);
+    oval(b.tone,11,8,9,7,.36);
+    oval('#fffbef',25,-16,3.5);oval('#fff8d7',15,9,2.4);
+    g.restore();
+  }
+  oval('#342042',0,0,3,12);g.restore();
+}
+function leafAt(l,p){
+  if(t<l.start)return;
+  const air=clamp(l.z/108);
+  const spot=surface(l.x,l.y,p);
+  const branch=meadowPoint(l.branch,-.09);
+  const fall=l.landed?0:l.z/l.height;
+  const x=spot.x+(branch.x-1920*l.branch)*fall;
+  const y=spot.y+(branch.y-l.ground)*fall-(l.landed?.59*l.z:0);
+  const turn=l.a+(1-air)*spot.tilt;
+  const size=l.size*(1+.14*air),fold=1-.66*air*sin(l.phase)**2;
+  if(N.DEBUG&&t-l.start<1/60)console.assert(g.getTransform().transformPoint({x,y}).y<0,'Leaf must enter from above');
+  const blade='M-56 9 Q-23 -47 50 -6 Q18 36 -56 9';
+  // Light comes from the upper left. A high leaf casts only a diffuse, faint shadow.
+  const shade=1-smooth(l.z/225);
+  if(shade){
+    g.save();
+    g.translate(x+3+.19*l.z,y+4+.31*l.z);g.rotate(turn);
+    g.scale(size,size*fold);
+    g.globalAlpha=shade;
+    oval('#49364513',0,0,54+14*air,17+16*air);
+    g.globalAlpha=shade*shade;
+    path('#472b3d34',blade);
+    g.restore();
+  }
+  g.save();g.translate(x,y);g.rotate(turn);g.scale(size,size*fold);
+  path(l.color[1],blade);
+  path(l.color[0],'M-56 9 Q-23 -47 50 -6 Q3 -14 -56 9');
+  stroke('#51452491',2.8,'M-68 15 Q-19 -9 46 -6 M-17 -3 L5 14 M-4 -5 L16 -18');
   g.restore();
-  if(N.DEBUG&&land===1&&!fly)console.assert(abs(y+p.rise*.49-leaf.y)<.01,'Leaf lost contact');
+  if(N.DEBUG&&l.rest)console.assert(l.z===0&&y===spot.y&&x===spot.x,'Leaf lost contact');
+}
+// Seed tufts outside the silhouette. The tip bends while the root stays in the soil.
+const blades=Array.from({length:210},()=>({x:rr(-340,2290),y:rr(-350,1590),h:rr(13,53)}))
+  .filter(({x,y})=>((x-995)/900)**2+((y-587)/626)**2>1.14&&(x>650||y<332||x<148||y>1140));
+function grass(){
+  g.fillStyle='#438a4466';g.beginPath();
+  for(const {x,y,h} of blades){
+    const bend=h*windAt(x,y)*.76;
+    for(let i=-1;i<=1;i++){
+      g.moveTo(x+i*6,y);
+      g.quadraticCurveTo(x+i*8,y-h*.48,x+h*.38*i+bend,y-h);
+      g.quadraticCurveTo(x+i*8+4,y-h*.48,x+i*6+5,y);
+    }
+  }
+  g.fill();
 }
 function draw(){
+  if(!ground)layout();
   const p=pose();
   g.drawImage(ground,0,0);
   g.save();view();
+  grass();
   snorlax(p);
-  if(leaf)leafAt(p);
-  // A moving canopy casts one continuous shadow over the grass, belly and feet.
-  g.globalAlpha=.22+.03*sin(t*.7);
-  g.drawImage(canopy,891+93*noise(t*.39+meadow)+16*cos(1.7*t),-148+46*sin(.58*t),1480,1180);
+  const sway=.017*sin(t*1.13)+.06*(noise(t*.44)-.5)+.058*wind;
+  g.save();turn(1940,-32,sway);
+  g.globalAlpha=.28+.055*(noise(t*.39+meadow)-.5)+.018*wind;
+  g.drawImage(canopy,705+93*noise(t*.39+meadow)+51*wind,-145+39*sin(t*.47),1580,1270);
   g.restore();
-  const sway=.017*sin(t*1.13)+.06*(noise(t*.44)-.5);
+  for(const l of leaves)leafAt(l,p);
+  if(butterfly)visitor(butterfly,p);
+  g.restore();
   branches(W*1.04,-6,S*(.86+1.45*angle),sway);
   if(angle>.1)branches(-W*.13,H*1.04,S*angle*2,PI+sway);
   for(const m of pollen){
-    const x=W*((m.x+t*.021)%1)+11*sin(t*.84+m.phase),y=H*m.y+27*cos(t*.99+m.phase);
+    const u=m.x+t*.009+waft*m.s*.106;
+    const x=W*(u-Math.floor(u))+11*sin(t*.84+m.phase);
+    const y=H*m.y+36*wind*m.s+27*cos(t*.99+m.phase);
     g.globalAlpha=(.5+.5*sin(t*1.43+m.phase))**2;
     oval('#fffdebbe',x,y,1.1+S*3);
   }
   g.globalAlpha=1;
 }
 layout();addEventListener('resize',()=>{layout();draw();});
-if(N.DEBUG)window.SL={draw,state:()=>({t,breath,counts,leaf,nextLeaf,...pose()})};
+if(N.DEBUG)window.SL={draw,state:()=>({t,breath,counts,leaves,nextLeaf,wind,gust,butterfly,...pose()})};
 N.log('A quiet patch of grass under the fruit tree.');
 // Carry partial ticks between frames so display speed cannot reorder seeded events.
 let ticks=0;
