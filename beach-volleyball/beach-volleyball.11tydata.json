@@ -1,0 +1,17 @@
+{
+  "tags": "scene",
+  "order": 28,
+  "added": "2026-12-29",
+  "author": "indivar0508",
+  "title": "Beach Volleyball",
+  "description": "Beach volleyball at night in pixel art. Three against three on the sand under strings of bulbs, with a moon over a slow sea, a turning lighthouse and Night City small across the bay.",
+  "ogTitle": "Beach Volleyball | Night City",
+  "ogImage": "beach-volleyball/assets/images/og.jpg",
+  "ogPath": "beach-volleyball/",
+  "ogAlt": "A volleyball above a night beach court, with bulbs on strings, a moon over the sea, a lighthouse on the headland and Night City across the bay",
+  "canvasLabel": "Animated pixel art of a beach volleyball court at night. Six players pass, set, spike and block while bulbs hang on strings round the court, the moon stands over a slow sea, a lighthouse turns on the headland and Night City glows small across the bay. A couple strolls by the water and two friends watch from a blanket.",
+  "share": "Three a side on the sand under the bulbs. My game at the beach began at {seed}.",
+  "stats": [["points", "points."], ["touches", "touches."], ["spikes", "spikes."], ["longest", "touches in the longest rally."]],
+  "footTail": ". Tap the scene to hide this",
+  "card": "Three a side on the sand at night, under bulbs and a slow moon over the sea. Teams change ends every seven points and someone rolls the ball back to the server after each point."
+}
