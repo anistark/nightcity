@@ -1,0 +1,30 @@
+{
+  "tags": "scene",
+  "order": 28,
+  "added": "2026-12-31",
+  "author": "anistark",
+  "title": "Earthlight",
+  "description": "Two people sit on the Moon with their helmets off and watch the Earth turn, in pixel art. Storms wind up and fall apart, the sun glints off the sea, and towns light up on the night side. No two visits are the same.",
+  "ogTitle": "Earthlight | Night City",
+  "ogImage": "earthlight/assets/images/og.jpg",
+  "ogPath": "earthlight/",
+  "ogAlt": "Earthlight: two people seen from behind, sitting side by side on the grey ground of the Moon, with a huge pixel-art Earth filling the black sky in front of them",
+  "canvasLabel": "Animated pixel-art scene: two people seen from behind sit side by side in the dust of the Moon with their helmets beside them. A huge Earth fills the black sky in front of them, dark at the top and bright below, with cream clouds winding into storms, a glint of sun and a thin blue edge of air",
+  "share": "Two people on the Moon, watching the Earth turn. No two visits are the same. Mine began at {seed}.",
+  "stats": [
+    [
+      "looks",
+      "looks at each other."
+    ],
+    [
+      "meteors",
+      "meteors over the Earth."
+    ],
+    [
+      "events",
+      "events."
+    ]
+  ],
+  "footTail": ". Tap the scene to hide this",
+  "card": "Two people sit on the Moon with their helmets off and watch the Earth turn. Storms wind up and fall apart, the sun glints off the sea, and towns light up on the night side."
+}
