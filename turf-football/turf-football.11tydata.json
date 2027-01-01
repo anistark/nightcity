@@ -1,0 +1,17 @@
+{
+  "tags": "scene",
+  "order": 29,
+  "added": "2026-12-31",
+  "author": "indiVar0508",
+  "title": "Turf Football",
+  "description": "Six a side on a floodlit turf pitch at night. Keepers stretch for saves and trains pass behind the fence.",
+  "ogTitle": "Turf Football | Night City",
+  "ogImage": "turf-football/assets/images/og.jpg",
+  "ogPath": "turf-football/",
+  "ogAlt": "A six-a-side football game on striped green turf under city lights",
+  "canvasLabel": "Animated night football match with two teams of six on artificial turf, an illuminated scoreboard and a train passing the skyline.",
+  "share": "Six a side under the lights. My match kicked off at {seed}.",
+  "stats": [["passes","passes."],["completed","completed."],["corners","corners."],["shots","shots."],["saves","saves."],["goals","goals."]],
+  "footTail": ". Tap the scene to hide this",
+  "card": "Six a side under the lights, with the last trains passing behind the fence. A keeper dives, a defender intercepts and play turns the other way."
+}
